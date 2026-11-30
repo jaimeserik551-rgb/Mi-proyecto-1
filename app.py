@@ -5,6 +5,152 @@ de lo contrrio no se puede continuar con la revisión y hacer pruebas.
 2.- Por que no utilizan BD, al yo crear un nuevo usuario, se crea un archivo JSON y no esta correcto. 
 
 '''
+
+'''
+CREATE DATABASE IF NOT EXISTS escuela_nezagualtcoyot
+  CHARACTER SET utf8mb4
+  COLLATE utf8mb4_general_ci;
+
+USE escuela_nezagualtcoyot;
+
+CREATE TABLE personal (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  numero_empleado VARCHAR(20) NOT NULL UNIQUE,
+  nombre VARCHAR(120) NOT NULL,
+  puesto VARCHAR(80) NOT NULL,
+  rol ENUM('Director','Maestro') NOT NULL DEFAULT 'Maestro',
+  correo VARCHAR(100),
+  telefono VARCHAR(20),
+  contacto_emergencia VARCHAR(120),
+  tel_emergencia VARCHAR(20),
+  relacion_contacto VARCHAR(40),
+  seguro VARCHAR(30),
+  hora_entrada TIME,
+  hora_salida TIME,
+  fecha_ingreso DATE,
+  estado ENUM('En servicio','Baja','Licencia') NOT NULL DEFAULT 'En servicio'
+) ENGINE=InnoDB;
+
+CREATE TABLE usuarios (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  usuario VARCHAR(50) NOT NULL UNIQUE,
+  sal CHAR(32) NOT NULL,
+  hash CHAR(64) NOT NULL,
+  rol ENUM('Director','Maestro') NOT NULL DEFAULT 'Maestro',
+  personal_id INT NULL,
+  creado TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (personal_id) REFERENCES personal(id) ON DELETE SET NULL
+) ENGINE=InnoDB;
+
+CREATE TABLE grupos (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  nombre VARCHAR(10) NOT NULL UNIQUE,
+  docente_id INT NULL,
+  FOREIGN KEY (docente_id) REFERENCES personal(id) ON DELETE SET NULL
+) ENGINE=InnoDB;
+
+CREATE TABLE alumnos (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  matricula VARCHAR(20) UNIQUE,
+  nombre VARCHAR(120) NOT NULL,
+  grupo_id INT NOT NULL,
+  activo TINYINT(1) NOT NULL DEFAULT 1,
+  UNIQUE KEY uq_alumno_grupo (grupo_id, nombre),
+  FOREIGN KEY (grupo_id) REFERENCES grupos(id) ON UPDATE CASCADE
+) ENGINE=InnoDB;
+
+CREATE TABLE asistencias (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  alumno_id INT NOT NULL,
+  fecha DATE NOT NULL,
+  estado ENUM('Asistió','Retardo','Faltó') NOT NULL,
+  registrado_por INT NULL,
+  creado TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_asistencia (alumno_id, fecha),
+  FOREIGN KEY (alumno_id) REFERENCES alumnos(id) ON DELETE CASCADE,
+  FOREIGN KEY (registrado_por) REFERENCES personal(id) ON DELETE SET NULL
+) ENGINE=InnoDB;
+
+CREATE TABLE justificantes (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  alumno_id INT NOT NULL,
+  fecha_ausencia DATE NOT NULL,
+  tipo ENUM('Enfermedad','Familiar','Otro') NOT NULL,
+  motivo TEXT NOT NULL,
+  evidencia VARCHAR(255) NULL,
+  registrado_por INT NULL,
+  creado TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (alumno_id) REFERENCES alumnos(id) ON DELETE CASCADE,
+  FOREIGN KEY (registrado_por) REFERENCES personal(id) ON DELETE SET NULL
+) ENGINE=InnoDB;
+
+CREATE TABLE incidencias (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  alumno_id INT NOT NULL,
+  fecha DATE NOT NULL,
+  tipo ENUM('Conducta','Académico','Incidente','Otro') NOT NULL,
+  prioridad ENUM('Baja','Media','Alta') NOT NULL DEFAULT 'Media',
+  descripcion TEXT NOT NULL,
+  registrado_por INT NULL,
+  creado TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (alumno_id) REFERENCES alumnos(id) ON DELETE CASCADE,
+  FOREIGN KEY (registrado_por) REFERENCES personal(id) ON DELETE SET NULL
+) ENGINE=InnoDB;
+
+CREATE TABLE cartas_compromiso (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  alumno_id INT NOT NULL,
+  grupo_id INT NOT NULL,
+  tutor VARCHAR(120) NOT NULL,
+  fecha DATE NOT NULL,
+  motivo TEXT NOT NULL,
+  acuerdos TEXT NOT NULL,
+  elaborado_por INT NULL,
+  creado TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (alumno_id) REFERENCES alumnos(id) ON DELETE CASCADE,
+  FOREIGN KEY (grupo_id) REFERENCES grupos(id),
+  FOREIGN KEY (elaborado_por) REFERENCES personal(id) ON DELETE SET NULL
+) ENGINE=InnoDB;
+
+CREATE OR REPLACE VIEW historial AS
+  SELECT i.fecha, 'Incidencia' AS tipo,
+         CONCAT('Incidencia de ', LOWER(i.tipo), ' · ', a.nombre) AS detalle,
+         g.nombre AS grupo, p.nombre AS registro
+  FROM incidencias i
+  JOIN alumnos a ON a.id = i.alumno_id
+  JOIN grupos g ON g.id = a.grupo_id
+  LEFT JOIN personal p ON p.id = i.registrado_por
+UNION ALL
+  SELECT j.fecha_ausencia, 'Justificante',
+         CONCAT('Justificante de ', a.nombre),
+         g.nombre, p.nombre
+  FROM justificantes j
+  JOIN alumnos a ON a.id = j.alumno_id
+  JOIN grupos g ON g.id = a.grupo_id
+  LEFT JOIN personal p ON p.id = j.registrado_por
+UNION ALL
+  SELECT c.fecha, 'Carta compromiso',
+         CONCAT('Carta compromiso · ', a.nombre),
+         g.nombre, COALESCE(p.nombre, 'Dirección')
+  FROM cartas_compromiso c
+  JOIN alumnos a ON a.id = c.alumno_id
+  JOIN grupos g ON g.id = c.grupo_id
+  LEFT JOIN personal p ON p.id = c.elaborado_por
+UNION ALL
+  SELECT s.fecha, 'Asistencia',
+         CONCAT('Asistencia de ', g.nombre, ' registrada'),
+         g.nombre, MAX(p.nombre)
+  FROM asistencias s
+  JOIN alumnos a ON a.id = s.alumno_id
+  JOIN grupos g ON g.id = a.grupo_id
+  LEFT JOIN personal p ON p.id = s.registrado_por
+  GROUP BY s.fecha, g.nombre;
+
+
+'''
+
+
+
 import tkinter as tk
 from tkinter import ttk, messagebox, filedialog
 from datetime import date, datetime
