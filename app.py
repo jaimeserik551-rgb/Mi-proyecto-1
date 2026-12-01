@@ -3383,6 +3383,30 @@ Documento elaborado para uso escolar.
             )
             entrada_grupo.pack(fill="x", padx=12, pady=(0, 10), ipady=7)
 
+tk.Label(
+    panel_alumnos,
+    text="Buscar alumno por nombre",
+    bg=DOC_BLANCO,
+    fg=DOC_GRIS,
+    font=("Arial", 8, "bold")
+).pack(anchor="w", padx=15, pady=(5, 4))
+
+buscar_var = tk.StringVar()
+
+entrada_busqueda = tk.Entry(
+    panel_alumnos,
+    textvariable=buscar_var,
+    font=("Arial", 10),
+    bg="#F8FAFC",
+    fg=DOC_TEXTO,
+    relief="flat",
+    highlightthickness=1,
+    highlightbackground=DOC_BORDE,
+    highlightcolor=DOC_AZUL
+)
+entrada_busqueda.pack(
+    fill="x", padx=15, pady=(0, 10), ipady=8
+)
             panel_alumnos = tk.Frame(
                 principal, bg=DOC_BLANCO,
                 highlightbackground=DOC_BORDE, highlightthickness=1
@@ -3454,7 +3478,33 @@ Documento elaborado para uso escolar.
                 return lista_grupos.get(seleccion[0]) if seleccion else None
 
             def actualizar_tabla():
-                grupo = grupo_seleccionado()
+    grupo = grupo_seleccionado()
+    busqueda = buscar_var.get().strip().casefold()
+
+    for elemento in tabla_alumnos.get_children():
+        tabla_alumnos.delete(elemento)
+
+    if grupo is None or grupo not in GRUPOS_ALUMNOS:
+        etiqueta_grupo.config(text="Selecciona un grupo")
+        etiqueta_total.config(text="Total de alumnos: 0")
+        return
+
+    etiqueta_grupo.config(text="Grupo: " + grupo)
+
+    alumnos_filtrados = [
+        nombre for nombre in GRUPOS_ALUMNOS[grupo]
+        if busqueda in nombre.casefold()
+    ]
+
+    for numero, nombre in enumerate(alumnos_filtrados, start=1):
+        tabla_alumnos.insert(
+            "", "end",
+            values=(numero, nombre)
+        )
+
+    etiqueta_total.config(
+        text=f"Alumnos encontrados: {len(alumnos_filtrados)}"
+    )
 
                 for elemento in tabla_alumnos.get_children():
                     tabla_alumnos.delete(elemento)
@@ -3494,8 +3544,9 @@ Documento elaborado para uso escolar.
                 actualizar_tabla()
 
             def seleccionar_grupo(event=None):
-                actualizar_tabla()
-                entrada_alumno.delete(0, "end")
+    buscar_var.set("")
+    actualizar_tabla()
+    entrada_alumno.delete(0, "end")
 
             lista_grupos.bind("<<ListboxSelect>>", seleccionar_grupo)
 
@@ -3622,6 +3673,11 @@ Documento elaborado para uso escolar.
                 entrada_alumno.insert(0, valores[1])
 
             tabla_alumnos.bind("<<TreeviewSelect>>", cargar_nombre_alumno)
+
+buscar_var.trace_add(
+    "write",
+    lambda *args: actualizar_tabla()
+)
 
             botones_grupos = tk.Frame(panel_grupos, bg=DOC_BLANCO)
             botones_grupos.pack(fill="x", padx=12, pady=(0, 14))
