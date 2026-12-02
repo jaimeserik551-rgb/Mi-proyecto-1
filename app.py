@@ -5795,7 +5795,32 @@ entrada_usuario = crear_entrada()
 crear_etiqueta("CONTRASEÑA")
 entrada_contrasena = crear_entrada("*")
 
-var_codigo = tk.BooleanVar(value=False)
+def mostrar_contrasena():
+        entrada_contrasena.config(show="")
+        boton_ojo.config(text="🙈")
+
+def ocultar_contrasena():
+        entrada_contrasena.config(show="*")
+        boton_ojo.config(text="👁️")
+        
+def alterar_contrasena():
+    if entrada_contrasena.cget("show") =="*":
+        mostrar_contrasena()
+
+    else:
+        ocultar_contrasena()
+
+boton_ojo = tk.Button(
+    formulario,
+    text="👁️",
+    command=alterar_contrasena,
+    bg=CAMPO,
+    fg=BLANCO,
+    relief="flat",
+    cursor="hand2",
+    font=("Segoe UI",
+    10))
+boton_ojo.pack(anchor="e", pady=(2, 0))
 
 entrada_codigo = tk.Entry(
     formulario,
