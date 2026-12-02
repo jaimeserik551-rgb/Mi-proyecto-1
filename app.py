@@ -6,6 +6,7 @@ import unicodedata
 import tempfile
 import json
 import os
+import re
 import hashlib
 import secrets
 import html as html_lib
@@ -1807,6 +1808,112 @@ def importar_docentes_excel():
     return agregados + actualizados
 
 
+MOTIVOS_CARTA = [
+    "Inasistencias frecuentes",
+    "Retardos reiterados",
+    "Incidencia de convivencia / conducta",
+    "Situación de salud o seguimiento especial",
+]
+
+COMPROMISOS_FAMILIA = [
+    "Favorecer la puntualidad y asistencia regular del alumno/a, notificando "
+    "oportunamente a la escuela (mediante los canales establecidos) cuando "
+    "existan motivos de salud, traslado u otra eventualidad.",
+    "Dar seguimiento en casa a las indicaciones, tareas o apoyos acordados "
+    "con el docente para que el alumno/a no pierda continuidad en sus clases.",
+    "Mantener comunicación respetuosa y constante con el docente y, en su "
+    "caso, con la dirección escolar.",
+]
+
+COMPROMISOS_ESCUELA = [
+    "Registrar y dar seguimiento oportuno a la asistencia y evolución del alumno/a.",
+    "Orientar a la familia sobre las medidas de apoyo académico o de atención "
+    "escolar que correspondan dentro de las posibilidades institucionales.",
+]
+
+
+def separar_grado_grupo(grupo):
+    m = re.match(r"\s*(\d+)\s*[°ºo\-]?\s*(.*)", grupo or "")
+    if m:
+        return m.group(1), m.group(2).strip().upper()
+    return grupo or "", ""
+
+
+def texto_carta(lugar, fecha, tutor, alumno, grupo, motivos_marcados, observaciones):
+    grado, letra = separar_grado_grupo(grupo)
+    lineas = [
+        "CARTA COMPROMISO DE ACOMPAÑAMIENTO ESCOLAR",
+        "Escuela Primaria Nezahualcóyotl — Seguimiento de Asistencia y Bienestar Escolar",
+        "",
+        f"Lugar y fecha: {lugar}, {fecha}",
+        "",
+        f"Quien suscribe, C. {tutor}, en mi carácter de madre / padre / tutor/a "
+        f"del alumno/a {alumno}, cursante del {grado} grado, grupo {letra}, "
+        "reconozco haber sido informado(a) sobre la situación detectada en el "
+        "seguimiento escolar relacionada con:",
+        "",
+    ]
+    for motivo in MOTIVOS_CARTA:
+        lineas.append(f"[{'X' if motivo in motivos_marcados else ' '}] {motivo}")
+    if observaciones:
+        lineas += ["", "Observaciones: " + observaciones]
+    lineas += ["", "Compromisos de la familia / tutor(a):", ""]
+    lineas += [f"{i}. {t}" for i, t in enumerate(COMPROMISOS_FAMILIA, 1)]
+    lineas += ["", "Compromisos de la escuela / seguimiento:", ""]
+    lineas += [f"{i}. {t}" for i, t in enumerate(COMPROMISOS_ESCUELA, 1)]
+    lineas += [
+        "",
+        "Leído el presente documento y de común acuerdo, firmamos de conformidad:",
+        "", "",
+        "______________________________          ______________________________",
+        "Nombre y firma de madre, padre o tutor/a    Nombre y firma del docente / autoridad escolar",
+    ]
+    return "\n".join(lineas)
+
+
+def html_carta(lugar, fecha, tutor, alumno, grupo, motivos_marcados, observaciones):
+    grado, letra = separar_grado_grupo(grupo)
+
+    def sub(valor, ancho="160px"):
+        return (f"<span style='display:inline-block;min-width:{ancho};"
+                f"border-bottom:1px solid #000;text-align:center'>{_esc(valor)}</span>")
+
+    casillas = "".join(
+        f"<div>[{'X' if m in motivos_marcados else '&nbsp;&nbsp;'}] {_esc(m)}</div>"
+        for m in MOTIVOS_CARTA
+    )
+    fam = "".join(f"<li>{_esc(t)}</li>" for t in COMPROMISOS_FAMILIA)
+    esc = "".join(f"<li>{_esc(t)}</li>" for t in COMPROMISOS_ESCUELA)
+    obs = (f"<p><b>Observaciones:</b> {_esc(observaciones)}</p>"
+           if observaciones else "")
+    return (
+        "<div style='font-family:Arial,sans-serif;font-size:14px;line-height:1.7;"
+        "max-width:780px;margin:auto'>"
+        "<h2 style='text-align:center;margin:0;font-size:20px'>"
+        "CARTA COMPROMISO DE ACOMPAÑAMIENTO ESCOLAR</h2>"
+        "<p style='text-align:center;font-style:italic;margin:4px 0 22px'>"
+        "Escuela Primaria Nezahualcóyotl — Seguimiento de Asistencia y Bienestar Escolar</p>"
+        f"<p>Lugar y fecha: {sub(lugar + ', ' + fecha, '260px')}</p>"
+        f"<p style='text-align:justify'>Quien suscribe, C. {sub(tutor, '300px')}, "
+        f"en mi carácter de madre / padre / tutor/a del alumno/a {sub(alumno, '300px')}, "
+        f"cursante del {sub(grado, '40px')} grado, grupo {sub(letra, '40px')}, "
+        "reconozco haber sido informado(a) sobre la situación detectada en el "
+        "seguimiento escolar relacionada con:</p>"
+        f"{casillas}{obs}"
+        "<p style='margin-top:22px'>Compromisos de la familia / tutor(a):</p>"
+        f"<ol style='padding-left:40px'>{fam}</ol>"
+        "<p>Compromisos de la escuela / seguimiento:</p>"
+        f"<ol style='padding-left:40px'>{esc}</ol>"
+        "<p style='margin-top:22px'>Leído el presente documento y de común acuerdo, "
+        "firmamos de conformidad:</p>"
+        "<div style='display:flex;gap:40px;margin-top:70px'>"
+        "<div style='flex:1;border-top:1px solid #000;padding-top:6px;font-size:13px'>"
+        "Nombre y firma de madre, padre o tutor/a</div>"
+        "<div style='flex:1;border-top:1px solid #000;padding-top:6px;font-size:13px'>"
+        "Nombre y firma del docente / autoridad escolar</div></div></div>"
+    )
+
+
 def abrir_panel_director(root):
     LATERAL = "#0F243E"
     SEL = "#1E3A5F"
@@ -2825,69 +2932,33 @@ def abrir_panel_director(root):
             limpiar_body("Generar carta compromiso")
             lienzo, contenido = crear_area_desplazable(body, DOC_FONDO)
 
-            carta_generada = ""
+            carta_generada = {"texto": "", "html": ""}
             grupo_var = tk.StringVar()
             tutor_var = tk.StringVar()
+            lugar_var = tk.StringVar(value="Cd. Nezahualcóyotl, Méx.")
+            motivos_vars = {m: tk.BooleanVar() for m in MOTIVOS_CARTA}
 
             tk.Label(
                 contenido, text="GESTIÓN ESCOLAR  /  DOCUMENTACIÓN",
-                bg=DOC_FONDO, fg=DOC_AZUL,
-                font=("Arial", 8, "bold")
+                bg=DOC_FONDO, fg=DOC_AZUL, font=("Arial", 8, "bold")
             ).pack(anchor="w", padx=22, pady=(19, 5))
 
             tk.Label(
-                contenido, text="Carta compromiso",
-                bg=DOC_FONDO, fg=DOC_TEXTO,
-                font=("Arial", 21, "bold")
+                contenido, text="Carta compromiso de acompañamiento escolar",
+                bg=DOC_FONDO, fg=DOC_TEXTO, font=("Arial", 21, "bold")
             ).pack(anchor="w", padx=22)
 
             tk.Label(
                 contenido,
-                text="Completa los datos para elaborar el documento del alumno.",
+                text="Completa los datos y marca la situación detectada; "
+                     "los compromisos de la familia y la escuela ya vienen incluidos.",
                 bg=DOC_FONDO, fg=DOC_GRIS, font=("Arial", 10),
                 wraplength=650, justify="left"
             ).pack(anchor="w", padx=22, pady=(4, 15))
 
-            banner = tk.Frame(contenido, bg=DOC_LATERAL)
-            banner.pack(fill="x", padx=18, pady=(0, 15))
-            banner.grid_columnconfigure(0, weight=1)
-
-            texto_banner = tk.Frame(banner, bg=DOC_LATERAL)
-            texto_banner.grid(row=0, column=0, sticky="w", padx=18, pady=17)
-
-            tk.Label(
-                texto_banner, text="DOCUMENTACIÓN ESCOLAR",
-                bg=DOC_LATERAL, fg="#9DB9E0",
-                font=("Arial", 8, "bold")
-            ).pack(anchor="w")
-
-            tk.Label(
-                texto_banner, text="Nueva carta compromiso",
-                bg=DOC_LATERAL, fg=DOC_BLANCO,
-                font=("Arial", 17, "bold"), wraplength=350, justify="left"
-            ).pack(anchor="w", pady=(4, 3))
-
-            tk.Label(
-                texto_banner,
-                text="Prepara, revisa y guarda el documento del alumno.",
-                bg=DOC_LATERAL, fg="#D0DCEC", font=("Arial", 9),
-                wraplength=350, justify="left"
-            ).pack(anchor="w")
-
-            etiqueta = tk.Frame(
-                banner, bg=DOC_LATERAL_CLARO,
-                highlightbackground="#3B5778", highlightthickness=1
-            )
-            etiqueta.grid(row=0, column=1, padx=16, pady=14)
-
-            tk.Label(
-                etiqueta, text="NUEVO", bg=DOC_LATERAL_CLARO,
-                fg=DOC_BLANCO, font=("Arial", 10, "bold")
-            ).pack(padx=16, pady=15)
-
             formulario = crear_seccion(
                 contenido, "Datos de la carta",
-                "Completa los datos del alumno, tutor y acuerdos del compromiso."
+                "Alumno, tutor, lugar, fecha y situación detectada."
             )
 
             def etiqueta_campo(texto, fila, columna, ancho=1):
@@ -2900,28 +2971,27 @@ def abrir_panel_director(root):
                 )
 
             def crear_entrada(variable, fila, columna):
-                entrada = tk.Entry(
+                e = tk.Entry(
                     formulario, textvariable=variable, font=("Arial", 10),
                     bg="#F8FAFC", fg=DOC_TEXTO, relief="flat",
                     highlightthickness=1, highlightbackground=DOC_BORDE,
                     highlightcolor=DOC_AZUL
                 )
-                entrada.grid(
+                e.grid(
                     row=fila, column=columna, sticky="ew",
                     padx=10, pady=(0, 10), ipady=8
                 )
-                return entrada
+                return e
 
-            etiqueta_campo("Alumno", 0, 0)
+            etiqueta_campo("Alumno/a", 0, 0)
             alumno = BuscadorAlumno(
-                formulario, ALUMNOS, fuente=("Arial", 10),
-                fondo="#F8FAFC", borde=DOC_BORDE, acento=DOC_AZUL,
-                acento_claro=DOC_AZUL_CLARO, texto=DOC_TEXTO,
-                suave=DOC_GRIS, ipady=8
+                formulario, ALUMNOS, fuente=("Arial", 10), fondo="#F8FAFC",
+                borde=DOC_BORDE, acento=DOC_AZUL, acento_claro=DOC_AZUL_CLARO,
+                texto=DOC_TEXTO, suave=DOC_GRIS, ipady=8
             )
             alumno.grid(row=1, column=0, sticky="ew", padx=10, pady=(0, 10))
 
-            etiqueta_campo("Grupo", 0, 1)
+            etiqueta_campo("Grado y grupo", 0, 1)
             grupo = ttk.Combobox(
                 formulario, textvariable=grupo_var, values=GRUPOS,
                 state="readonly", font=("Arial", 10)
@@ -2929,155 +2999,118 @@ def abrir_panel_director(root):
             grupo.grid(row=1, column=1, sticky="ew", padx=10, pady=(0, 10), ipady=5)
             grupo.set("Selecciona un grupo...")
 
-            etiqueta_campo("Nombre del padre, madre o tutor", 2, 0)
+            etiqueta_campo("Nombre de madre, padre o tutor/a", 2, 0)
             crear_entrada(tutor_var, 3, 0)
 
-            etiqueta_campo("Fecha de elaboración", 2, 1)
+            etiqueta_campo("Lugar", 2, 1)
+            crear_entrada(lugar_var, 3, 1)
+
+            etiqueta_campo("Fecha", 4, 0)
             selector_fecha = SelectorFecha(
                 formulario, fuente=("Arial", 10), fondo="#F8FAFC",
-                borde=DOC_BORDE, acento=DOC_AZUL,
-                acento_claro=DOC_AZUL_CLARO, texto=DOC_TEXTO,
-                suave=DOC_GRIS, ipady=8
+                borde=DOC_BORDE, acento=DOC_AZUL, acento_claro=DOC_AZUL_CLARO,
+                texto=DOC_TEXTO, suave=DOC_GRIS, ipady=8
             )
-            selector_fecha.grid(
-                row=3, column=1, sticky="ew", padx=10, pady=(0, 10)
-            )
+            selector_fecha.grid(row=5, column=0, sticky="ew", padx=10, pady=(0, 10))
 
-            etiqueta_campo("Motivo del compromiso", 4, 0, 2)
-            motivo_texto = tk.Text(
-                formulario, height=4, font=("Arial", 10),
-                bg="#F8FAFC", fg=DOC_TEXTO, relief="flat", wrap="word",
-                highlightbackground=DOC_BORDE, highlightthickness=1,
-                insertbackground=DOC_TEXTO
-            )
-            motivo_texto.grid(
-                row=5, column=0, columnspan=2, sticky="ew",
+            etiqueta_campo("Situación detectada (marca las que apliquen)", 6, 0, 2)
+            marco_checks = tk.Frame(formulario, bg=DOC_BLANCO)
+            marco_checks.grid(
+                row=7, column=0, columnspan=2, sticky="w",
                 padx=10, pady=(0, 10)
             )
+            for motivo_c in MOTIVOS_CARTA:
+                tk.Checkbutton(
+                    marco_checks, text=motivo_c, variable=motivos_vars[motivo_c],
+                    bg=DOC_BLANCO, fg=DOC_TEXTO, activebackground=DOC_BLANCO,
+                    selectcolor=DOC_BLANCO, font=("Arial", 10), cursor="hand2",
+                    anchor="w"
+                ).pack(anchor="w", pady=2)
 
-            etiqueta_campo("Acuerdos y compromisos", 6, 0, 2)
-            acuerdos_texto = tk.Text(
-                formulario, height=4, font=("Arial", 10),
-                bg="#F8FAFC", fg=DOC_TEXTO, relief="flat", wrap="word",
+            etiqueta_campo("Observaciones adicionales (opcional)", 8, 0, 2)
+            observ_texto = tk.Text(
+                formulario, height=3, font=("Arial", 10), bg="#F8FAFC",
+                fg=DOC_TEXTO, relief="flat", wrap="word",
                 highlightbackground=DOC_BORDE, highlightthickness=1,
                 insertbackground=DOC_TEXTO
             )
-            acuerdos_texto.grid(
-                row=7, column=0, columnspan=2, sticky="ew",
+            observ_texto.grid(
+                row=9, column=0, columnspan=2, sticky="ew",
                 padx=10, pady=(0, 15)
             )
 
             tk.Label(
                 contenido, text="VISTA PREVIA DEL DOCUMENTO",
-                bg=DOC_FONDO, fg=DOC_TEXTO,
-                font=("Arial", 11, "bold")
+                bg=DOC_FONDO, fg=DOC_TEXTO, font=("Arial", 11, "bold")
             ).pack(anchor="w", padx=22, pady=(0, 8))
 
             vista = tk.Text(
-                contenido, height=12, font=("Arial", 10),
-                bg=DOC_BLANCO, fg=DOC_TEXTO, relief="flat",
-                wrap="word", padx=16, pady=14,
+                contenido, height=26, font=("Arial", 10), bg=DOC_BLANCO,
+                fg=DOC_TEXTO, relief="flat", wrap="word", padx=16, pady=14,
                 highlightbackground=DOC_BORDE, highlightthickness=1
             )
             vista.pack(fill="x", padx=18, pady=(0, 12))
             vista.insert(
                 "1.0",
-                "Aquí aparecerá la carta compromiso cuando completes "
-                "los datos y pulses «Generar carta»."
+                "Aquí aparecerá la carta cuando completes los datos y "
+                "pulses «Generar carta»."
             )
             vista.configure(state="disabled")
 
-            def obtener_carta():
+            def reunir_datos():
                 alumno_nombre = alumno.get().strip()
                 grupo_nombre = grupo_var.get().strip()
+                if grupo_nombre in ("", "Selecciona un grupo..."):
+                    grupo_nombre = grupo_de(alumno_nombre)
                 tutor_nombre = tutor_var.get().strip()
+                lugar = lugar_var.get().strip()
                 fecha = selector_fecha.get().strip()
-                motivo = motivo_texto.get("1.0", "end").strip()
-                acuerdos = acuerdos_texto.get("1.0", "end").strip()
+                marcados = [m for m, v in motivos_vars.items() if v.get()]
+                obs = observ_texto.get("1.0", "end").strip()
 
                 if (
-                    not alumno_nombre
-                    or alumno_nombre not in ALUMNOS
-                    or not grupo_nombre
-                    or grupo_nombre == "Selecciona un grupo..."
-                    or not tutor_nombre or not fecha
+                    alumno_nombre not in ALUMNOS or not grupo_nombre
+                    or not tutor_nombre or not fecha or not lugar
                 ):
                     messagebox.showwarning(
                         "Datos incompletos",
-                        "Busca y selecciona al alumno, elige su grupo e indica "
-                        "el nombre del tutor y la fecha."
+                        "Selecciona al alumno, indica el grupo, el nombre del "
+                        "tutor, el lugar y la fecha."
                     )
                     return None
-
-                if not motivo or not acuerdos:
+                if not marcados:
                     messagebox.showwarning(
                         "Datos incompletos",
-                        "Escribe el motivo y los acuerdos del compromiso."
+                        "Marca al menos una situación detectada."
                     )
                     return None
-
-                return f"""PLANTEL EDUCATIVO
-CARTA COMPROMISO
-
-Fecha: {fecha}
-
-DATOS DEL ALUMNO
-Nombre: {alumno_nombre}
-Grupo: {grupo_nombre}
-Padre, madre o tutor: {tutor_nombre}
-
-MOTIVO DEL COMPROMISO
-
-{motivo}
-
-ACUERDOS Y COMPROMISOS
-
-{acuerdos}
-
-Por medio de la presente, el padre, madre o tutor y el plantel
-establecen los acuerdos anteriores con el propósito de apoyar
-el desarrollo académico y la convivencia escolar del alumno.
-
-Las partes manifiestan conocer el contenido de este documento
-y se comprometen a dar seguimiento a los acuerdos establecidos.
-
-____________________________
-Firma del padre, madre o tutor
-
-____________________________
-Firma del docente
-
-____________________________
-Firma de la dirección
-
-Documento elaborado para uso escolar.
-"""
+                return (
+                    lugar, fecha, tutor_nombre, alumno_nombre,
+                    grupo_nombre, marcados, obs
+                )
 
             def generar_carta():
-                nonlocal carta_generada
-                carta = obtener_carta()
-                if carta is None:
+                datos = reunir_datos()
+                if datos is None:
                     return
+                lugar, fecha, tutor, alum, grp, marcados, obs = datos
+                carta_generada["texto"] = texto_carta(*datos)
+                carta_generada["html"] = html_carta(*datos)
 
-                carta_generada = carta
                 DATOS["cartas"].append({
-                    "fecha": selector_fecha.get(),
-                    "alumno": alumno.get(),
-                    "grupo": grupo_var.get(),
-                    "tutor": tutor_var.get(),
-                    "motivo": motivo_texto.get("1.0", "end").strip(),
-                    "acuerdos": acuerdos_texto.get("1.0", "end").strip()
+                    "fecha": fecha, "alumno": alum, "grupo": grp,
+                    "tutor": tutor,
+                    "motivo": ", ".join(marcados) + (f". {obs}" if obs else ""),
+                    "acuerdos": "Compromisos estándar de la familia y de la escuela"
                 })
                 registrar_historial(
-                    "Carta compromiso",
-                    f"Carta compromiso · {alumno.get()}",
-                    grupo_var.get(), "Dirección"
+                    "Carta compromiso", f"Carta compromiso · {alum}",
+                    grp, "Dirección"
                 )
                 vista.configure(state="normal")
                 vista.delete("1.0", "end")
-                vista.insert("1.0", carta_generada)
+                vista.insert("1.0", carta_generada["texto"])
                 vista.configure(state="disabled")
-
                 messagebox.showinfo(
                     "Carta generada",
                     "La carta compromiso se generó correctamente.\n"
@@ -3085,29 +3118,25 @@ Documento elaborado para uso escolar.
                 )
 
             def guardar_carta():
-                if not carta_generada:
+                if not carta_generada["texto"]:
                     messagebox.showwarning(
                         "Sin documento",
                         "Primero debes generar la carta compromiso."
                     )
                     return
-
                 ruta = filedialog.asksaveasfilename(
-                    title="Guardar carta compromiso",
-                    defaultextension=".txt",
+                    title="Guardar carta compromiso", defaultextension=".txt",
                     filetypes=[
                         ("Documento de texto", "*.txt"),
                         ("Todos los archivos", "*.*")
                     ],
                     initialfile="carta_compromiso.txt"
                 )
-
                 if not ruta:
                     return
-
                 try:
                     with open(ruta, "w", encoding="utf-8") as archivo:
-                        archivo.write(carta_generada)
+                        archivo.write(carta_generada["texto"])
                     messagebox.showinfo(
                         "Documento guardado",
                         "La carta se guardó correctamente."
@@ -3119,18 +3148,13 @@ Documento elaborado para uso escolar.
                     )
 
             def imprimir_carta():
-                if not carta_generada:
+                if not carta_generada["html"]:
                     messagebox.showwarning(
                         "Sin documento",
                         "Primero debes generar la carta compromiso."
                     )
                     return
-                imprimir_html(
-                    "Carta compromiso",
-                    "<pre style='font-family:Arial,sans-serif;font-size:14px;"
-                    "white-space:pre-wrap'>"
-                    + html_lib.escape(carta_generada) + "</pre>"
-                )
+                imprimir_html("Carta compromiso", carta_generada["html"])
 
             acciones = tk.Frame(contenido, bg=DOC_FONDO)
             acciones.pack(fill="x", padx=18, pady=(0, 15))
@@ -3383,30 +3407,6 @@ Documento elaborado para uso escolar.
             )
             entrada_grupo.pack(fill="x", padx=12, pady=(0, 10), ipady=7)
 
-tk.Label(
-    panel_alumnos,
-    text="Buscar alumno por nombre",
-    bg=DOC_BLANCO,
-    fg=DOC_GRIS,
-    font=("Arial", 8, "bold")
-).pack(anchor="w", padx=15, pady=(5, 4))
-
-buscar_var = tk.StringVar()
-
-entrada_busqueda = tk.Entry(
-    panel_alumnos,
-    textvariable=buscar_var,
-    font=("Arial", 10),
-    bg="#F8FAFC",
-    fg=DOC_TEXTO,
-    relief="flat",
-    highlightthickness=1,
-    highlightbackground=DOC_BORDE,
-    highlightcolor=DOC_AZUL
-)
-entrada_busqueda.pack(
-    fill="x", padx=15, pady=(0, 10), ipady=8
-)
             panel_alumnos = tk.Frame(
                 principal, bg=DOC_BLANCO,
                 highlightbackground=DOC_BORDE, highlightthickness=1
@@ -3425,6 +3425,21 @@ entrada_busqueda.pack(
                 font=("Arial", 9, "bold"), padx=10, pady=7
             )
             etiqueta_grupo.pack(anchor="w", padx=15, pady=(4, 10))
+
+            tk.Label(
+                panel_alumnos, text="Buscar alumno por nombre",
+                bg=DOC_BLANCO, fg=DOC_GRIS, font=("Arial", 8, "bold")
+            ).pack(anchor="w", padx=15, pady=(0, 4))
+
+            buscar_var = tk.StringVar()
+
+            entrada_busqueda = tk.Entry(
+                panel_alumnos, textvariable=buscar_var, font=("Arial", 10),
+                bg="#F8FAFC", fg=DOC_TEXTO, relief="flat",
+                highlightthickness=1, highlightbackground=DOC_BORDE,
+                highlightcolor=DOC_AZUL
+            )
+            entrada_busqueda.pack(fill="x", padx=15, pady=(0, 10), ipady=8)
 
             marco_tabla = tk.Frame(panel_alumnos, bg=DOC_BLANCO)
             marco_tabla.pack(fill="both", expand=True, padx=12)
@@ -3477,34 +3492,15 @@ entrada_busqueda.pack(
                 seleccion = lista_grupos.curselection()
                 return lista_grupos.get(seleccion[0]) if seleccion else None
 
+            def nombre_seleccionado():
+                seleccion = tabla_alumnos.selection()
+                if not seleccion:
+                    return None
+                return tabla_alumnos.item(seleccion[0], "values")[1]
+
             def actualizar_tabla():
-    grupo = grupo_seleccionado()
-    busqueda = buscar_var.get().strip().casefold()
-
-    for elemento in tabla_alumnos.get_children():
-        tabla_alumnos.delete(elemento)
-
-    if grupo is None or grupo not in GRUPOS_ALUMNOS:
-        etiqueta_grupo.config(text="Selecciona un grupo")
-        etiqueta_total.config(text="Total de alumnos: 0")
-        return
-
-    etiqueta_grupo.config(text="Grupo: " + grupo)
-
-    alumnos_filtrados = [
-        nombre for nombre in GRUPOS_ALUMNOS[grupo]
-        if busqueda in nombre.casefold()
-    ]
-
-    for numero, nombre in enumerate(alumnos_filtrados, start=1):
-        tabla_alumnos.insert(
-            "", "end",
-            values=(numero, nombre)
-        )
-
-    etiqueta_total.config(
-        text=f"Alumnos encontrados: {len(alumnos_filtrados)}"
-    )
+                grupo = grupo_seleccionado()
+                busqueda = normalizar_texto(buscar_var.get().strip())
 
                 for elemento in tabla_alumnos.get_children():
                     tabla_alumnos.delete(elemento)
@@ -3516,12 +3512,23 @@ entrada_busqueda.pack(
 
                 etiqueta_grupo.config(text="Grupo: " + grupo)
 
-                for numero, nombre in enumerate(GRUPOS_ALUMNOS[grupo], start=1):
+                filtrados = [
+                    nombre for nombre in GRUPOS_ALUMNOS[grupo]
+                    if busqueda in normalizar_texto(nombre)
+                ]
+
+                for numero, nombre in enumerate(filtrados, start=1):
                     tabla_alumnos.insert("", "end", values=(numero, nombre))
 
-                etiqueta_total.config(
-                    text=f"Total de alumnos: {len(GRUPOS_ALUMNOS[grupo])}"
-                )
+                if busqueda:
+                    etiqueta_total.config(
+                        text=f"Alumnos encontrados: {len(filtrados)} de "
+                             f"{len(GRUPOS_ALUMNOS[grupo])}"
+                    )
+                else:
+                    etiqueta_total.config(
+                        text=f"Total de alumnos: {len(GRUPOS_ALUMNOS[grupo])}"
+                    )
 
             def actualizar_lista(seleccionar=None):
                 lista_grupos.delete(0, "end")
@@ -3544,11 +3551,12 @@ entrada_busqueda.pack(
                 actualizar_tabla()
 
             def seleccionar_grupo(event=None):
-    buscar_var.set("")
-    actualizar_tabla()
-    entrada_alumno.delete(0, "end")
+                buscar_var.set("")
+                actualizar_tabla()
+                entrada_alumno.delete(0, "end")
 
             lista_grupos.bind("<<ListboxSelect>>", seleccionar_grupo)
+            buscar_var.trace_add("write", lambda *args: actualizar_tabla())
 
             def crear_grupo():
                 nombre = entrada_grupo.get().strip().upper()
@@ -3609,14 +3617,14 @@ entrada_busqueda.pack(
 
             def editar_alumno():
                 grupo = grupo_seleccionado()
-                seleccion = tabla_alumnos.selection()
+                actual = nombre_seleccionado()
                 nuevo_nombre = entrada_alumno.get().strip()
 
                 if grupo is None:
                     messagebox.showwarning("Sin selección", "Selecciona un grupo.")
                     return
 
-                if not seleccion:
+                if actual is None or actual not in GRUPOS_ALUMNOS[grupo]:
                     messagebox.showwarning("Sin selección", "Selecciona al alumno que deseas editar.")
                     return
 
@@ -3624,8 +3632,7 @@ entrada_busqueda.pack(
                     messagebox.showwarning("Dato faltante", "Escribe el nuevo nombre del alumno.")
                     return
 
-                valores = tabla_alumnos.item(seleccion[0], "values")
-                indice = int(valores[0]) - 1
+                indice = GRUPOS_ALUMNOS[grupo].index(actual)
 
                 if any(
                     i != indice and alumno.lower() == nuevo_nombre.lower()
@@ -3641,43 +3648,33 @@ entrada_busqueda.pack(
 
             def eliminar_alumno():
                 grupo = grupo_seleccionado()
-                seleccion = tabla_alumnos.selection()
+                nombre = nombre_seleccionado()
 
                 if grupo is None:
                     messagebox.showwarning("Sin selección", "Selecciona un grupo.")
                     return
 
-                if not seleccion:
+                if nombre is None or nombre not in GRUPOS_ALUMNOS[grupo]:
                     messagebox.showwarning("Sin selección", "Selecciona al alumno que deseas eliminar.")
                     return
-
-                valores = tabla_alumnos.item(seleccion[0], "values")
-                indice = int(valores[0]) - 1
-                nombre = GRUPOS_ALUMNOS[grupo][indice]
 
                 if messagebox.askyesno(
                     "Eliminar alumno",
                     f"¿Deseas eliminar a {nombre} del grupo {grupo}?"
                 ):
-                    GRUPOS_ALUMNOS[grupo].pop(indice)
+                    GRUPOS_ALUMNOS[grupo].remove(nombre)
                     guardar_datos()
                     entrada_alumno.delete(0, "end")
                     actualizar_tabla()
 
             def cargar_nombre_alumno(event=None):
-                seleccion = tabla_alumnos.selection()
-                if not seleccion:
+                nombre = nombre_seleccionado()
+                if nombre is None:
                     return
-                valores = tabla_alumnos.item(seleccion[0], "values")
                 entrada_alumno.delete(0, "end")
-                entrada_alumno.insert(0, valores[1])
+                entrada_alumno.insert(0, nombre)
 
             tabla_alumnos.bind("<<TreeviewSelect>>", cargar_nombre_alumno)
-
-buscar_var.trace_add(
-    "write",
-    lambda *args: actualizar_tabla()
-)
 
             botones_grupos = tk.Frame(panel_grupos, bg=DOC_BLANCO)
             botones_grupos.pack(fill="x", padx=12, pady=(0, 14))
