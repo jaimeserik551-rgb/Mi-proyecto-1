@@ -35,6 +35,14 @@ AMARILLO_CLARO = "#FCFBBD"
 VERDE_CLARO = "#E5F5EF"
 ROJO_SUAVE = "#FCEBEC"
 
+USUARIO_DIRECTOR = "Director"
+USUARIO_DOCENTE = "Docente"
+
+CUENTAS_PERMITIDAS = {
+    USUARIO_DIRECTOR.casefold(): (USUARIO_DIRECTOR, "Director"),
+    USUARIO_DOCENTE.casefold(): (USUARIO_DOCENTE, "Maestro"),
+}
+
 
 def conectar_bd():
     try:
@@ -187,22 +195,27 @@ usuarios_guardados = cargar_usuarios()
 
 
 def registrar_usuario():
-    usuario = entrada_usuario.get().strip()
+    usuario_escrito = entrada_usuario.get().strip()
     contrasena = entrada_contrasena.get()
 
-    if not usuario or not contrasena:
+    if not usuario_escrito or not contrasena:
         messagebox.showwarning(
             "Datos incompletos",
             "Escribe un usuario y una contraseña."
         )
         return
 
-    if len(usuario) < 3:
+    cuenta = CUENTAS_PERMITIDAS.get(usuario_escrito.casefold())
+    if cuenta is None:
         messagebox.showwarning(
             "Usuario no válido",
-            "El usuario debe tener al menos 3 caracteres."
+            f"El usuario debe ser exactamente:\n\n"
+            f"•  {USUARIO_DIRECTOR}  (panel de dirección)\n"
+            f"•  {USUARIO_DOCENTE}  (panel docente)"
         )
         return
+
+    usuario, rol = cuenta
 
     if len(contrasena) < 8:
         messagebox.showwarning(
@@ -214,20 +227,9 @@ def registrar_usuario():
     if usuario in usuarios_guardados:
         messagebox.showerror(
             "Cuenta existente",
-            "Ese usuario ya está registrado."
+            f"La cuenta «{usuario}» ya está registrada."
         )
         return
-
-    if var_codigo.get():
-        if usuario.casefold() != "director":
-            messagebox.showwarning(
-                "Usuario de dirección",
-                "Para la cuenta del director, escribe exactamente: Director"
-            )
-            return
-        rol = "Director"
-    else:
-        rol = "Maestro"
 
     sal, hash_contra = crear_hash(contrasena)
 
@@ -240,32 +242,41 @@ def registrar_usuario():
     if guardar_usuarios():
         messagebox.showinfo(
             "Cuenta creada",
-            "La cuenta de "
-            + rol.lower()
-            + " se registró correctamente."
+            f"La cuenta de {rol.lower()} se registró correctamente.\n"
+            "Ya puedes iniciar sesión."
         )
         entrada_contrasena.delete(0, tk.END)
-        entrada_codigo.delete(0, tk.END)
-        var_codigo.set(False)
-        mostrar_codigo()
         entrada_usuario.focus_set()
+    else:
+        usuarios_guardados.pop(usuario, None)
 
 
 def entrar():
-    usuario = entrada_usuario.get().strip()
+    usuario_escrito = entrada_usuario.get().strip()
     contrasena = entrada_contrasena.get()
 
-    if not usuario or not contrasena:
+    if not usuario_escrito or not contrasena:
         messagebox.showwarning(
             "Datos incompletos",
             "Escribe tu usuario y contraseña."
         )
         return
 
+    cuenta = CUENTAS_PERMITIDAS.get(usuario_escrito.casefold())
+    if cuenta is None:
+        messagebox.showerror(
+            "Usuario no válido",
+            f"El usuario debe ser «{USUARIO_DIRECTOR}» o «{USUARIO_DOCENTE}»."
+        )
+        return
+
+    usuario, rol = cuenta
+
     if usuario not in usuarios_guardados:
         messagebox.showerror(
             "Cuenta no encontrada",
-            "Primero debes crear tu cuenta."
+            f"Primero debes crear la cuenta «{usuario}» con el botón "
+            "«Crear cuenta»."
         )
         return
 
@@ -278,13 +289,9 @@ def entrar():
         )
         return
 
-    if usuario.casefold() == "director":
-        rol = "Director"
-        if datos.get("rol") != "Director":
-            datos["rol"] = "Director"
-            guardar_usuarios()
-    else:
-        rol = datos.get("rol", "Maestro")
+    if datos.get("rol") != rol:
+        datos["rol"] = rol
+        guardar_usuarios()
 
     ventana.withdraw()
     abrir_panel(usuario, rol)
@@ -5770,20 +5777,6 @@ crear_etiqueta("CONTRASEÑA")
 entrada_contrasena = crear_entrada("*")
 
 var_codigo = tk.BooleanVar(value=False)
-
-tk.Checkbutton(
-    formulario,
-    text="Registrar cuenta de dirección",
-    variable=var_codigo,
-    command=mostrar_codigo,
-    bg=TARJETA,
-    fg=SUAVE,
-    activebackground=TARJETA,
-    activeforeground=BLANCO,
-    selectcolor=CAMPO,
-    font=("Arial", 9),
-    cursor="hand2"
-).pack(anchor="w", pady=(0, 8))
 
 entrada_codigo = tk.Entry(
     formulario,
