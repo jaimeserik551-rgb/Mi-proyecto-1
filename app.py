@@ -5723,7 +5723,7 @@ formulario.place(
     relx=0.5,
     rely=0.5,
     anchor="center",
-    relwidth=0.78
+    relwidth=0.62
 )
 
 tk.Label(
@@ -5809,14 +5809,6 @@ tk.Frame(
     bg=BORDE,
     height=1
 ).pack(fill="x", pady=(0, 17))
-
-tk.Label(
-    formulario,
-    text="¿Aun no tienes una cuenta?",
-    font=("Arial", 10),
-    bg=TARJETA,
-    fg=SUAVE
-).pack(anchor="w", pady=(0, 9))
 
 tk.Button(
     formulario,
