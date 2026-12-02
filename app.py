@@ -4120,9 +4120,9 @@ def abrir_panel_director(root):
 
         for nombre, funcion in opciones:
             tk.Button(
-                sidebar, text=nombre, bg=LATERAL, fg="#9BB0C8",
-                font=("Arial", 9), relief="flat", bd=0,
-                anchor="w", padx=15, pady=12, cursor="hand2",
+                sidebar, text=nombre, bg=LATERAL, fg=BLANCO,
+                font=("Arial", 11, "bold"), relief="flat", bd=0,
+                anchor="w", padx=15, pady=13, cursor="hand2",
                 activebackground=SEL, activeforeground=BLANCO,
                 command=funcion
             ).pack(fill="x", padx=8, pady=1)
@@ -5413,15 +5413,15 @@ def abrir_panel_maestro(panel, usuario):
                 text="   " + nombre,
                 command=lambda n=nombre, f=funcion: abrir_pantalla(n, f),
                 bg=MARINO,
-                fg="#C8D3E2",
+                fg=BLANCO,
                 activebackground=MARINO_CLARO,
                 activeforeground=BLANCO,
-                font=("Segoe UI", 10),
+                font=("Segoe UI", 11, "bold"),
                 anchor="w",
                 relief="flat",
                 bd=0,
                 padx=16,
-                pady=13,
+                pady=14,
                 cursor="hand2"
             )
             boton.pack(fill="x", padx=10, pady=3)
