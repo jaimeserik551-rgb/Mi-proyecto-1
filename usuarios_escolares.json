@@ -8,5 +8,10 @@
         "sal": "6bcc7c6ed995573eabdb55276fb40423",
         "hash": "7d2d5fb47c67cfad6e3d9b01830e44811b2d2a77e007bb26063885e6c9da26e2",
         "rol": "Director"
+    },
+    "Docente": {
+        "sal": "7cb004f02e4f8b8aef7d287b5c93103c",
+        "hash": "5575316c772c264c62cac2f953bff6abff36246d36526edf50e716155c19fd8b",
+        "rol": "Maestro"
     }
 }

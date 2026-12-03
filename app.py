@@ -4127,14 +4127,15 @@ def abrir_panel_maestro(panel, usuario):
     AZUL_SUAVE = "#EAF0FF"
     VERDE = "#168568"
     VERDE_SUAVE = "#E5F5EF"
-    ROJO = "#D94F54"
+    ROJO = "#E71B21"
     ROJO_SUAVE = "#FCEBEC"
     NARANJA = "#C9822B"
-    NARANJA_SUAVE = "#FFF3DF"
-    TEXTO = "#24344D"
+    NARANJA_SUAVE = "#F8FC05"
+    TEXTO = "#000000"
     SECUNDARIO = "#718096"
     BORDE = "#E2E8F0"
     CAMPO = "#F8FAFC"
+    VERDE1 = "#1EFF00"
 
     NOMBRE_MAESTRO = usuario if usuario else "Docente"
     REGISTRO_DOCENTE = buscar_docente(usuario) or {}
@@ -4923,9 +4924,9 @@ def abrir_panel_maestro(panel, usuario):
         prioridad_frame.grid(row=8, column=0, columnspan=2, sticky="ew", pady=(0, 18))
 
         colores_prioridad = [
-            ("Baja", VERDE_SUAVE),
+            ("Baja",VERDE1 ),
             ("Media", NARANJA_SUAVE),
-            ("Alta", ROJO_SUAVE)
+            ("Alta", ROJO)
         ]
         for i, (nombre_p, color_p) in enumerate(colores_prioridad):
             prioridad_frame.columnconfigure(i, weight=1, uniform="prio")
