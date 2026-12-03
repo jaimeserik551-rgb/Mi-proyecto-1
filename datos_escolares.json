@@ -1,0 +1,36 @@
+{
+    "grupos": {},
+    "docentes": [
+        {
+            "numero": "123456789",
+            "nombre": "Mariana",
+            "puesto": "Docente de primaria",
+            "grado": "—",
+            "entrada": "7:00",
+            "salida": "1:00",
+            "telefono": "12345678",
+            "contacto_nombre": "Jona",
+            "emergencia": "789456123",
+            "contacto": "jaja",
+            "seguro": "nose",
+            "ingreso": "03/12/2026",
+            "usuario": "Docente",
+            "estado": "En servicio"
+        }
+    ],
+    "asistencias": {},
+    "justificantes": [],
+    "incidencias": [],
+    "cartas": [],
+    "historial": [
+        {
+            "fecha": "03/12/2026",
+            "tipo": "Docente",
+            "detalle": "Docente agregado · Mariana",
+            "grupo": "—",
+            "quien": "Dirección"
+        }
+    ],
+    "notificadas": [],
+    "director": {}
+}

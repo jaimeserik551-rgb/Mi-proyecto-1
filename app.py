@@ -695,7 +695,6 @@ class VisorPDF(tk.Frame):
                 cursor="hand2", padx=12, pady=6
             )
 
-       
         boton("＋", lambda: self.cambiar_zoom(0.15)).pack(side="right", padx=(0, 8))
         boton("－", lambda: self.cambiar_zoom(-0.15)).pack(side="right", padx=(0, 8))
 
@@ -2294,7 +2293,7 @@ def abrir_panel_director(root):
                 fila.grid_columnconfigure(0, weight=5, minsize=120)
                 fila.grid_columnconfigure(1, weight=1, minsize=45)
                 fila.grid_columnconfigure(2, weight=2, minsize=85)
-                fila.grid_columnconfigure(3, weight=0, minsize=70)
+                fila.grid_columnconfigure(3, weight=0, minsize=150)
 
             cabecera = tk.Frame(tabla, bg="#E5ECF6")
             cabecera.pack(fill="x", pady=(0, 4))
@@ -2376,10 +2375,18 @@ def abrir_panel_director(root):
                     font=("Arial", 8), anchor="center"
                 ).grid(row=0, column=2, sticky="nsew", padx=2, pady=8)
 
+                botones_fila = tk.Frame(fila, bg=DOC_BLANCO)
+                botones_fila.grid(row=0, column=3, padx=5, pady=8, sticky="e")
+
                 crear_boton_docente(
-                    fila, "Ver perfil",
+                    botones_fila, "Ver perfil",
                     lambda d=docente: mostrar_perfil_docente(d)
-                ).grid(row=0, column=3, padx=5, pady=8, sticky="ew")
+                ).pack(side="left", padx=(0, 6))
+
+                crear_boton_docente(
+                    botones_fila, "Editar",
+                    lambda d=docente: pantalla_formulario_docente(d)
+                ).pack(side="left")
 
             tk.Label(
                 contenido, text="Sistema de administración escolar",
@@ -2463,26 +2470,46 @@ def abrir_panel_director(root):
 
 
         def pantalla_agregar_docente():
-            limpiar_body("Agregar docente")
+            pantalla_formulario_docente(None)
+
+
+        def pantalla_formulario_docente(docente=None):
+            editando = docente is not None
+            limpiar_body("Editar docente" if editando else "Agregar docente")
             lienzo, contenido = crear_area_desplazable(body, DOC_FONDO)
+
+            def valor(clave, defecto=""):
+                if not editando:
+                    return defecto
+                v = str(docente.get(clave, "") or "")
+                return "" if v == "—" else v
 
             tk.Label(
                 contenido, text="GESTIÓN ESCOLAR  /  PERSONAL",
                 bg=DOC_FONDO, fg=DOC_AZUL, font=("Arial", 8, "bold")
             ).pack(anchor="w", padx=22, pady=(18, 5))
 
-            crear_boton_docente(
-                contenido, "‹  Volver al directorio", pantalla_docentes
-            ).pack(anchor="w", padx=18, pady=(0, 12))
+            if editando:
+                crear_boton_docente(
+                    contenido, "‹  Volver al perfil",
+                    lambda: mostrar_perfil_docente(docente)
+                ).pack(anchor="w", padx=18, pady=(0, 12))
+            else:
+                crear_boton_docente(
+                    contenido, "‹  Volver al directorio", pantalla_docentes
+                ).pack(anchor="w", padx=18, pady=(0, 12))
 
             tk.Label(
-                contenido, text="Agregar docente",
+                contenido,
+                text="Editar docente" if editando else "Agregar docente",
                 bg=DOC_FONDO, fg=DOC_TEXTO, font=("Arial", 21, "bold")
             ).pack(anchor="w", padx=22)
 
             tk.Label(
                 contenido,
-                text="Captura la información que se mostrará en el perfil del "
+                text="Modifica la información del docente. Los campos con * "
+                     "son obligatorios." if editando else
+                     "Captura la información que se mostrará en el perfil del "
                      "docente. Los campos con * son obligatorios.",
                 bg=DOC_FONDO, fg=DOC_GRIS, font=("Arial", 10),
                 wraplength=650, justify="left"
@@ -2519,12 +2546,13 @@ def abrir_panel_director(root):
                 c.set(inicial)
                 return c
 
-            def campo_fecha(parent, etiqueta, fila, columna):
+            def campo_fecha(parent, etiqueta, fila, columna, inicial=None):
                 b = bloque(parent, etiqueta, fila, columna)
                 s = SelectorFecha(
-                    b, fuente=("Arial", 10), fondo="#F8FAFC", borde=DOC_BORDE,
-                    acento=DOC_AZUL, acento_claro=DOC_AZUL_CLARO,
-                    texto=DOC_TEXTO, suave=DOC_GRIS, ipady=7
+                    b, inicial=inicial, fuente=("Arial", 10), fondo="#F8FAFC",
+                    borde=DOC_BORDE, acento=DOC_AZUL,
+                    acento_claro=DOC_AZUL_CLARO, texto=DOC_TEXTO,
+                    suave=DOC_GRIS, ipady=7
                 )
                 s.pack(fill="x", pady=(5, 0))
                 return s
@@ -2535,35 +2563,50 @@ def abrir_panel_director(root):
                 contenido, "Datos del docente",
                 "Nombre y puesto que aparecen en el encabezado del perfil."
             )
-            e_nombre = campo_texto(datos_sec, "Nombre completo *", 0, 0)
+            e_nombre = campo_texto(
+                datos_sec, "Nombre completo *", 0, 0, valor("nombre")
+            )
             e_puesto = campo_texto(
-                datos_sec, "Puesto", 0, 1, "Docente de primaria"
+                datos_sec, "Puesto", 0, 1,
+                valor("puesto", "Docente de primaria")
             )
             e_numero = campo_texto(
-                datos_sec, "Número de empleado (vacío = automático)", 1, 0
+                datos_sec,
+                "Número de empleado" if editando
+                else "Número de empleado (vacío = automático)",
+                1, 0, valor("numero")
             )
             c_estado = campo_combo(
                 datos_sec, "Estado", 1, 1,
-                ["En servicio", "Licencia", "Baja"], "En servicio"
+                ["En servicio", "Licencia", "Baja"],
+                valor("estado", "En servicio") or "En servicio"
             )
 
             laboral_sec = crear_seccion(
                 contenido, "Información laboral",
                 "Datos relacionados con las actividades del docente."
             )
+            grupo_actual = valor("grado") or SIN_GRUPO
+            opciones_grupo = [SIN_GRUPO] + list(GRUPOS)
+            if grupo_actual not in opciones_grupo:
+                opciones_grupo.append(grupo_actual)
             c_grupo = campo_combo(
-                laboral_sec, "Grado y grupo", 0, 0,
-                [SIN_GRUPO] + list(GRUPOS), SIN_GRUPO
+                laboral_sec, "Grado y grupo", 0, 0, opciones_grupo,
+                grupo_actual
             )
-            s_ingreso = campo_fecha(laboral_sec, "Fecha de ingreso", 0, 1)
+            s_ingreso = campo_fecha(
+                laboral_sec, "Fecha de ingreso", 0, 1,
+                parse_fecha(valor("ingreso")) if editando else None
+            )
             e_entrada = campo_texto(
-                laboral_sec, "Hora de entrada (HH:MM)", 1, 0
+                laboral_sec, "Hora de entrada (HH:MM)", 1, 0, valor("entrada")
             )
             e_salida = campo_texto(
-                laboral_sec, "Hora de salida (HH:MM)", 1, 1
+                laboral_sec, "Hora de salida (HH:MM)", 1, 1, valor("salida")
             )
             e_usuario = campo_texto(
-                laboral_sec, "Usuario de inicio de sesión (opcional)", 2, 0
+                laboral_sec, "Usuario de inicio de sesión (opcional)", 2, 0,
+                valor("usuario")
             )
 
             contacto_sec = crear_seccion(
@@ -2571,18 +2614,22 @@ def abrir_panel_director(root):
                 "Información para comunicación y situaciones de emergencia."
             )
             e_telefono = campo_texto(
-                contacto_sec, "Teléfono del docente", 0, 0
+                contacto_sec, "Teléfono del docente", 0, 0, valor("telefono")
             )
             e_tel_emerg = campo_texto(
-                contacto_sec, "Teléfono de emergencia", 0, 1
+                contacto_sec, "Teléfono de emergencia", 0, 1,
+                valor("emergencia")
             )
             e_contacto = campo_texto(
-                contacto_sec, "Nombre del contacto de emergencia", 1, 0
+                contacto_sec, "Nombre del contacto de emergencia", 1, 0,
+                valor("contacto_nombre")
             )
             e_relacion = campo_texto(
-                contacto_sec, "Relación del contacto", 1, 1
+                contacto_sec, "Relación del contacto", 1, 1, valor("contacto")
             )
-            e_seguro = campo_texto(contacto_sec, "Afiliación médica", 2, 0)
+            e_seguro = campo_texto(
+                contacto_sec, "Afiliación médica", 2, 0, valor("seguro")
+            )
 
             def limpio(entrada):
                 return " ".join(entrada.get().split())
@@ -2608,6 +2655,8 @@ def abrir_panel_director(root):
                 usuario_cuenta = limpio(e_usuario)
                 grupo_sel = c_grupo.get()
                 grado = "—" if grupo_sel in ("", SIN_GRUPO) else grupo_sel
+
+                otros = [d for d in DOCENTES if d is not docente]
 
                 if not nombre:
                     messagebox.showwarning(
@@ -2639,7 +2688,7 @@ def abrir_panel_director(root):
 
                 if any(
                     d.get("nombre", "").casefold() == nombre.casefold()
-                    for d in DOCENTES
+                    for d in otros
                 ):
                     messagebox.showwarning(
                         "Docente existente",
@@ -2647,7 +2696,7 @@ def abrir_panel_director(root):
                     )
                     return
 
-                usados = {d.get("numero") for d in DOCENTES}
+                usados = {d.get("numero") for d in otros}
                 if numero:
                     if numero in usados:
                         messagebox.showwarning(
@@ -2655,6 +2704,8 @@ def abrir_panel_director(root):
                             "Ese número de empleado ya está asignado a otro docente."
                         )
                         return
+                elif editando and docente.get("numero"):
+                    numero = docente["numero"]
                 else:
                     n = len(DOCENTES) + 1
                     while f"EMP-{n:03d}" in usados:
@@ -2663,7 +2714,7 @@ def abrir_panel_director(root):
 
                 if usuario_cuenta and any(
                     str(d.get("usuario", "")).casefold() == usuario_cuenta.casefold()
-                    for d in DOCENTES
+                    for d in otros
                 ):
                     messagebox.showwarning(
                         "Usuario repetido",
@@ -2673,7 +2724,7 @@ def abrir_panel_director(root):
 
                 if grado != "—":
                     ocupado = next(
-                        (d for d in DOCENTES if d.get("grado") == grado), None
+                        (d for d in otros if d.get("grado") == grado), None
                     )
                     if ocupado:
                         messagebox.showwarning(
@@ -2701,6 +2752,26 @@ def abrir_panel_director(root):
                     "estado": c_estado.get() or "En servicio"
                 }
 
+                if editando:
+                    respaldo = dict(docente)
+                    docente.update(registro)
+                    DATOS["historial"].append({
+                        "fecha": hoy_texto(), "tipo": "Docente",
+                        "detalle": f"Docente editado · {nombre}",
+                        "grupo": grado, "quien": "Dirección"
+                    })
+                    if not guardar_datos():
+                        docente.clear()
+                        docente.update(respaldo)
+                        DATOS["historial"].pop()
+                        return
+                    messagebox.showinfo(
+                        "Docente actualizado",
+                        f"Los datos de {nombre} se actualizaron correctamente."
+                    )
+                    mostrar_perfil_docente(docente)
+                    return
+
                 DOCENTES.append(registro)
                 DATOS["historial"].append({
                     "fecha": hoy_texto(), "tipo": "Docente",
@@ -2723,11 +2794,17 @@ def abrir_panel_director(root):
             acciones_form.pack(fill="x", padx=18, pady=(0, 15))
 
             crear_boton_docente(
-                acciones_form, "Guardar docente", guardar_docente
+                acciones_form,
+                "Guardar cambios" if editando else "Guardar docente",
+                guardar_docente
             ).pack(side="right")
 
             tk.Button(
-                acciones_form, text="Cancelar", command=pantalla_docentes,
+                acciones_form, text="Cancelar",
+                command=(
+                    (lambda: mostrar_perfil_docente(docente))
+                    if editando else pantalla_docentes
+                ),
                 bg=DOC_AZUL_CLARO, fg=DOC_AZUL_OSCURO,
                 activebackground="#D4E3FF", activeforeground=DOC_AZUL_OSCURO,
                 font=("Arial", 8, "bold"), relief="flat", cursor="hand2",
@@ -4922,7 +4999,7 @@ def abrir_panel_maestro(panel, usuario):
         prioridad_frame.grid(row=8, column=0, columnspan=2, sticky="ew", pady=(0, 18))
 
         colores_prioridad = [
-            ("Baja",VERDE1 ),
+            ("Baja", VERDE1),
             ("Media", NARANJA_SUAVE),
             ("Alta", ROJO)
         ]
