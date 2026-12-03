@@ -2641,6 +2641,9 @@ def abrir_panel_director(root):
             crear_boton_docente(
                 zona_lista, "Carga masiva (Excel)", cargar_docentes_excel
             ).pack(side="right", padx=(0, 8))
+            crear_boton_docente(
+                zona_lista, "＋ Agregar docente", pantalla_agregar_docente
+            ).pack(side="right", padx=(0, 8))
 
             tabla = tk.Frame(contenido, bg=DOC_FONDO)
             tabla.pack(fill="x", padx=18, pady=(0, 15))
@@ -2677,7 +2680,7 @@ def abrir_panel_director(root):
             if not DOCENTES:
                 tk.Label(
                     tabla,
-                    text="No hay docentes registrados. Usa «Carga masiva (Excel)» para agregarlos.",
+                    text="No hay docentes registrados. Usa «Agregar docente» o «Carga masiva (Excel)».",
                     bg=DOC_BLANCO, fg=DOC_GRIS, font=("Arial", 10),
                     highlightbackground=DOC_BORDE, highlightthickness=1, pady=22
                 ).pack(fill="x", pady=2)
@@ -2815,6 +2818,281 @@ def abrir_panel_director(root):
                 contenido, text="CONTROL ESCOLAR",
                 bg=DOC_FONDO, fg=DOC_GRIS, font=("Arial", 8)
             ).pack(anchor="w", padx=22, pady=(0, 15))
+
+
+        def pantalla_agregar_docente():
+            limpiar_body("Agregar docente")
+            lienzo, contenido = crear_area_desplazable(body, DOC_FONDO)
+
+            tk.Label(
+                contenido, text="GESTIÓN ESCOLAR  /  PERSONAL",
+                bg=DOC_FONDO, fg=DOC_AZUL, font=("Arial", 8, "bold")
+            ).pack(anchor="w", padx=22, pady=(18, 5))
+
+            crear_boton_docente(
+                contenido, "‹  Volver al directorio", pantalla_docentes
+            ).pack(anchor="w", padx=18, pady=(0, 12))
+
+            tk.Label(
+                contenido, text="Agregar docente",
+                bg=DOC_FONDO, fg=DOC_TEXTO, font=("Arial", 21, "bold")
+            ).pack(anchor="w", padx=22)
+
+            tk.Label(
+                contenido,
+                text="Captura la información que se mostrará en el perfil del "
+                     "docente. Los campos con * son obligatorios.",
+                bg=DOC_FONDO, fg=DOC_GRIS, font=("Arial", 10),
+                wraplength=650, justify="left"
+            ).pack(anchor="w", padx=22, pady=(4, 15))
+
+            def bloque(parent, etiqueta, fila, columna):
+                b = tk.Frame(parent, bg=DOC_BLANCO)
+                b.grid(row=fila, column=columna, sticky="ew", padx=10, pady=9)
+                tk.Label(
+                    b, text=etiqueta.upper(), bg=DOC_BLANCO, fg=DOC_GRIS,
+                    font=("Arial", 8, "bold"), anchor="w"
+                ).pack(anchor="w")
+                return b
+
+            def campo_texto(parent, etiqueta, fila, columna, inicial=""):
+                b = bloque(parent, etiqueta, fila, columna)
+                e = tk.Entry(
+                    b, font=("Arial", 10), bg="#F8FAFC", fg=DOC_TEXTO,
+                    relief="flat", highlightthickness=1,
+                    highlightbackground=DOC_BORDE, highlightcolor=DOC_AZUL,
+                    insertbackground=DOC_TEXTO
+                )
+                e.pack(fill="x", pady=(5, 0), ipady=7)
+                if inicial:
+                    e.insert(0, inicial)
+                return e
+
+            def campo_combo(parent, etiqueta, fila, columna, valores, inicial):
+                b = bloque(parent, etiqueta, fila, columna)
+                c = ttk.Combobox(
+                    b, values=valores, state="readonly", font=("Arial", 10)
+                )
+                c.pack(fill="x", pady=(5, 0), ipady=4)
+                c.set(inicial)
+                return c
+
+            def campo_fecha(parent, etiqueta, fila, columna):
+                b = bloque(parent, etiqueta, fila, columna)
+                s = SelectorFecha(
+                    b, fuente=("Arial", 10), fondo="#F8FAFC", borde=DOC_BORDE,
+                    acento=DOC_AZUL, acento_claro=DOC_AZUL_CLARO,
+                    texto=DOC_TEXTO, suave=DOC_GRIS, ipady=7
+                )
+                s.pack(fill="x", pady=(5, 0))
+                return s
+
+            SIN_GRUPO = "Sin grupo asignado"
+
+            datos_sec = crear_seccion(
+                contenido, "Datos del docente",
+                "Nombre y puesto que aparecen en el encabezado del perfil."
+            )
+            e_nombre = campo_texto(datos_sec, "Nombre completo *", 0, 0)
+            e_puesto = campo_texto(
+                datos_sec, "Puesto", 0, 1, "Docente de primaria"
+            )
+            e_numero = campo_texto(
+                datos_sec, "Número de empleado (vacío = automático)", 1, 0
+            )
+            c_estado = campo_combo(
+                datos_sec, "Estado", 1, 1,
+                ["En servicio", "Licencia", "Baja"], "En servicio"
+            )
+
+            laboral_sec = crear_seccion(
+                contenido, "Información laboral",
+                "Datos relacionados con las actividades del docente."
+            )
+            c_grupo = campo_combo(
+                laboral_sec, "Grado y grupo", 0, 0,
+                [SIN_GRUPO] + list(GRUPOS), SIN_GRUPO
+            )
+            s_ingreso = campo_fecha(laboral_sec, "Fecha de ingreso", 0, 1)
+            e_entrada = campo_texto(
+                laboral_sec, "Hora de entrada (HH:MM)", 1, 0
+            )
+            e_salida = campo_texto(
+                laboral_sec, "Hora de salida (HH:MM)", 1, 1
+            )
+            e_usuario = campo_texto(
+                laboral_sec, "Usuario de inicio de sesión (opcional)", 2, 0
+            )
+
+            contacto_sec = crear_seccion(
+                contenido, "Contacto y emergencia",
+                "Información para comunicación y situaciones de emergencia."
+            )
+            e_telefono = campo_texto(
+                contacto_sec, "Teléfono del docente", 0, 0
+            )
+            e_tel_emerg = campo_texto(
+                contacto_sec, "Teléfono de emergencia", 0, 1
+            )
+            e_contacto = campo_texto(
+                contacto_sec, "Nombre del contacto de emergencia", 1, 0
+            )
+            e_relacion = campo_texto(
+                contacto_sec, "Relación del contacto", 1, 1
+            )
+            e_seguro = campo_texto(contacto_sec, "Afiliación médica", 2, 0)
+
+            def limpio(entrada):
+                return " ".join(entrada.get().split())
+
+            def hora_valida(texto):
+                try:
+                    datetime.strptime(texto, "%H:%M")
+                    return True
+                except ValueError:
+                    return False
+
+            def telefono_valido(texto):
+                return len(re.sub(r"\D", "", texto)) >= 7
+
+            def guardar_docente():
+                nombre = limpio(e_nombre)
+                puesto = limpio(e_puesto) or "Docente de primaria"
+                numero = limpio(e_numero)
+                entrada_h = limpio(e_entrada)
+                salida_h = limpio(e_salida)
+                telefono = limpio(e_telefono)
+                tel_emerg = limpio(e_tel_emerg)
+                usuario_cuenta = limpio(e_usuario)
+                grupo_sel = c_grupo.get()
+                grado = "—" if grupo_sel in ("", SIN_GRUPO) else grupo_sel
+
+                if not nombre:
+                    messagebox.showwarning(
+                        "Dato faltante", "Escribe el nombre completo del docente."
+                    )
+                    return
+
+                for hora, nombre_campo in (
+                    (entrada_h, "entrada"), (salida_h, "salida")
+                ):
+                    if hora and not hora_valida(hora):
+                        messagebox.showwarning(
+                            "Hora no válida",
+                            f"La hora de {nombre_campo} debe tener el formato "
+                            "HH:MM, por ejemplo 08:00."
+                        )
+                        return
+
+                for tel, nombre_campo in (
+                    (telefono, "del docente"), (tel_emerg, "de emergencia")
+                ):
+                    if tel and not telefono_valido(tel):
+                        messagebox.showwarning(
+                            "Teléfono no válido",
+                            f"El teléfono {nombre_campo} debe tener al menos "
+                            "7 dígitos."
+                        )
+                        return
+
+                if any(
+                    d.get("nombre", "").casefold() == nombre.casefold()
+                    for d in DOCENTES
+                ):
+                    messagebox.showwarning(
+                        "Docente existente",
+                        "Ya hay un docente registrado con ese nombre."
+                    )
+                    return
+
+                usados = {d.get("numero") for d in DOCENTES}
+                if numero:
+                    if numero in usados:
+                        messagebox.showwarning(
+                            "Número repetido",
+                            "Ese número de empleado ya está asignado a otro docente."
+                        )
+                        return
+                else:
+                    n = len(DOCENTES) + 1
+                    while f"EMP-{n:03d}" in usados:
+                        n += 1
+                    numero = f"EMP-{n:03d}"
+
+                if usuario_cuenta and any(
+                    str(d.get("usuario", "")).casefold() == usuario_cuenta.casefold()
+                    for d in DOCENTES
+                ):
+                    messagebox.showwarning(
+                        "Usuario repetido",
+                        "Ese usuario ya está enlazado a otro docente."
+                    )
+                    return
+
+                if grado != "—":
+                    ocupado = next(
+                        (d for d in DOCENTES if d.get("grado") == grado), None
+                    )
+                    if ocupado:
+                        messagebox.showwarning(
+                            "Grupo ocupado",
+                            f"El grupo {grado} ya está asignado a "
+                            f"{ocupado.get('nombre', 'otro docente')}.\n\n"
+                            "Elige otro grupo o déjalo sin asignar."
+                        )
+                        return
+
+                registro = {
+                    "numero": numero,
+                    "nombre": nombre,
+                    "puesto": puesto,
+                    "grado": grado,
+                    "entrada": entrada_h or "—",
+                    "salida": salida_h or "—",
+                    "telefono": telefono or "—",
+                    "contacto_nombre": limpio(e_contacto) or "—",
+                    "emergencia": tel_emerg or "—",
+                    "contacto": limpio(e_relacion) or "—",
+                    "seguro": limpio(e_seguro) or "—",
+                    "ingreso": s_ingreso.get().strip() or "—",
+                    "usuario": usuario_cuenta or "—",
+                    "estado": c_estado.get() or "En servicio"
+                }
+
+                DOCENTES.append(registro)
+                DATOS["historial"].append({
+                    "fecha": hoy_texto(), "tipo": "Docente",
+                    "detalle": f"Docente agregado · {nombre}",
+                    "grupo": grado, "quien": "Dirección"
+                })
+
+                if not guardar_datos():
+                    DOCENTES.remove(registro)
+                    DATOS["historial"].pop()
+                    return
+
+                messagebox.showinfo(
+                    "Docente agregado",
+                    f"{nombre} se registró correctamente."
+                )
+                mostrar_perfil_docente(registro)
+
+            acciones_form = tk.Frame(contenido, bg=DOC_FONDO)
+            acciones_form.pack(fill="x", padx=18, pady=(0, 15))
+
+            crear_boton_docente(
+                acciones_form, "Guardar docente", guardar_docente
+            ).pack(side="right")
+
+            tk.Button(
+                acciones_form, text="Cancelar", command=pantalla_docentes,
+                bg=DOC_AZUL_CLARO, fg=DOC_AZUL_OSCURO,
+                activebackground="#D4E3FF", activeforeground=DOC_AZUL_OSCURO,
+                font=("Arial", 8, "bold"), relief="flat", cursor="hand2",
+                padx=7, pady=5, bd=0
+            ).pack(side="right", padx=(0, 8))
+
+            e_nombre.focus_set()
 
 
         def pantalla_listado(
