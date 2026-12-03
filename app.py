@@ -2005,13 +2005,13 @@ def abrir_panel_director(root):
         for widget in root.winfo_children():
             widget.destroy()
 
-        sidebar = tk.Frame(root, bg=LATERAL, width=200)
+        sidebar = tk.Frame(root, bg=LATERAL, width=250)
         sidebar.pack(side="left", fill="y")
         sidebar.pack_propagate(False)
 
         def ajustar_ancho_director(event=None):
             ancho_ventana = root.winfo_width()
-            sidebar.config(width=145 if ancho_ventana < 700 else (165 if ancho_ventana < 900 else 200))
+            sidebar.config(width=180 if ancho_ventana < 700 else (210 if ancho_ventana < 900 else 250))
 
         root.bind("<Configure>", ajustar_ancho_director, add="+")
 
@@ -4067,8 +4067,7 @@ def abrir_panel_director(root):
 
 
         def pantalla_diccionario():
-            limpiar_body("Diccionario Inglés–" \
-            "Español")
+            limpiar_body("Diccionario Inglés–Español")
             lienzo, contenido = crear_area_desplazable(body, DOC_FONDO)
 
             tk.Label(
