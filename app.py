@@ -651,10 +651,14 @@ class BuscadorAlumno(tk.Frame):
         return "break"
 
 
-def buscar_pdf():
+def buscar_pdf(idioma="espanol"):
     base = Path(__file__).resolve().parent
+    nombre = (
+        "diccionario_ingles.pdf" if idioma == "ingles"
+        else "diccionario_espanol.pdf"
+    )
     for carpeta in (base, base.parent, Path.cwd()):
-        ruta = carpeta / "diccionario.pdf"
+        ruta = carpeta / nombre
         if ruta.exists():
             return ruta
     return None
@@ -665,7 +669,7 @@ class VisorPDF(tk.Frame):
     def __init__(
         self, parent, fondo="#F3F6FB", tarjeta="#FFFFFF", borde="#E1E8F0",
         acento="#3478F6", acento_oscuro="#2359C4", acento_claro="#E8F0FF",
-        texto="#172B4D", suave="#718096"
+        texto="#172B4D", suave="#718096", idioma="espanol"
     ):
         super().__init__(parent, bg=fondo)
         self.fondo, self.tarjeta, self.borde = fondo, tarjeta, borde
@@ -693,15 +697,15 @@ class VisorPDF(tk.Frame):
                 cursor="hand2", padx=12, pady=6
             )
 
-        boton("Abrir PDF aparte", self.abrir_externo, True).pack(side="right")
-        boton("Elegir otro PDF", self.elegir_pdf, True).pack(side="right", padx=(0, 8))
+       
         boton("＋", lambda: self.cambiar_zoom(0.15)).pack(side="right", padx=(0, 8))
         boton("－", lambda: self.cambiar_zoom(-0.15)).pack(side="right", padx=(0, 8))
 
         self.paginas = tk.Frame(self, bg=fondo)
         self.paginas.pack(fill="x")
 
-        ruta_pdf = buscar_pdf()
+        self.idioma = idioma
+        ruta_pdf = buscar_pdf(idioma)
         if ruta_pdf:
             self.cargar(str(ruta_pdf))
         else:
@@ -3985,7 +3989,7 @@ def abrir_panel_director(root):
 
 
         def pantalla_diccionario():
-            limpiar_body("Diccionario Inglés–Español")
+            limpiar_body("Diccionario de datos")
             lienzo, contenido = crear_area_desplazable(body, DOC_FONDO)
 
             tk.Label(
@@ -4000,15 +4004,40 @@ def abrir_panel_director(root):
 
             tk.Label(
                 contenido,
-                text="Consulta el diccionario en español y su versión en inglés.",
+                text="Selecciona el idioma que deseas consultar.",
                 bg=DOC_FONDO, fg=DOC_GRIS, font=("Arial", 10)
             ).pack(anchor="w", padx=22, pady=(4, 15))
 
-            VisorPDF(
-                contenido, fondo=DOC_FONDO, tarjeta=DOC_BLANCO, borde=DOC_BORDE,
-                acento=DOC_AZUL, acento_oscuro=DOC_AZUL_OSCURO,
-                acento_claro=DOC_AZUL_CLARO, texto=DOC_TEXTO, suave=DOC_GRIS
-            ).pack(fill="x", padx=18, pady=(0, 15))
+            barra_idioma = tk.Frame(contenido, bg=DOC_FONDO)
+            barra_idioma.pack(anchor="w", padx=22, pady=(0, 12))
+            visor_frame = tk.Frame(contenido, bg=DOC_FONDO)
+            visor_frame.pack(fill="x", padx=18, pady=(0, 15))
+
+            def mostrar_diccionario(idioma):
+                for widget in visor_frame.winfo_children():
+                    widget.destroy()
+                VisorPDF(
+                    visor_frame, fondo=DOC_FONDO, tarjeta=DOC_BLANCO,
+                    borde=DOC_BORDE, acento=DOC_AZUL,
+                    acento_oscuro=DOC_AZUL_OSCURO,
+                    acento_claro=DOC_AZUL_CLARO, texto=DOC_TEXTO,
+                    suave=DOC_GRIS, idioma=idioma
+                ).pack(fill="x")
+
+            def boton_idioma(texto, idioma):
+                return tk.Button(
+                    barra_idioma, text=texto,
+                    command=lambda: mostrar_diccionario(idioma),
+                    bg=DOC_AZUL, fg=DOC_BLANCO,
+                    activebackground=DOC_AZUL_OSCURO,
+                    activeforeground=DOC_BLANCO,
+                    font=("Arial", 10, "bold"), relief="flat",
+                    bd=0, cursor="hand2", padx=22, pady=9
+                )
+
+            boton_idioma("Español", "espanol").pack(side="left", padx=(0, 10))
+            boton_idioma("English", "ingles").pack(side="left")
+            mostrar_diccionario("espanol")
 
 
         tk.Label(
