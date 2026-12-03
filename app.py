@@ -12,8 +12,6 @@ import secrets
 import html as html_lib
 import webbrowser
 from pathlib import Path
-import mysql.connector
-from mysql.connector import Error
 import fitz
 from PIL import Image, ImageTk
 import base64
@@ -46,129 +44,30 @@ CUENTAS_PERMITIDAS = {
 }
 
 
-def conectar_bd():
-    try:
-        return mysql.connector.connect(
-            host="localhost",
-            user="root",
-            password="",
-            database="escuela_nezagualtcoyot",
-            port=3306
-        )
-    except Error as error:
-        print(f"Error al conectar a MySQL: {error}")
-        return None
-
-
-def _crear_tabla_historial(conexion):
-    cursor = conexion.cursor()
-    cursor.execute("""
-        CREATE TABLE IF NOT EXISTS historial_registros (
-            id INT AUTO_INCREMENT PRIMARY KEY,
-            fecha DATE NOT NULL,
-            tipo VARCHAR(60) NOT NULL,
-            detalle TEXT NOT NULL,
-            grupo VARCHAR(30),
-            quien VARCHAR(120)
-        ) ENGINE=InnoDB
-    """)
-    cursor.close()
-
-
-def _fecha_sql(valor):
-    if isinstance(valor, datetime):
-        return valor.date()
-    if isinstance(valor, date):
-        return valor
-    if not valor or str(valor).strip() in ("—", "-"):
-        return None
-    for formato in ("%d/%m/%Y", "%Y-%m-%d"):
-        try:
-            return datetime.strptime(str(valor).strip(), formato).date()
-        except ValueError:
-            pass
-    return None
-
-
-def _fecha_texto(valor):
-    if not valor:
-        return ""
-    if isinstance(valor, datetime):
-        valor = valor.date()
-    if isinstance(valor, date):
-        return valor.strftime("%d/%m/%Y")
-    return str(valor)
-
-
-def _valor_bd(valor):
-    texto = "" if valor is None else str(valor).strip()
-    return None if texto in ("", "—", "-") else texto
-
-
-def _hora_sql(valor):
-    texto = _valor_bd(valor)
-    if not texto:
-        return None
-    for formato in ("%H:%M", "%H:%M:%S"):
-        try:
-            return datetime.strptime(texto, formato).time()
-        except ValueError:
-            pass
-    return None
-
-
 def cargar_usuarios():
-    conexion = conectar_bd()
-    if conexion is None:
+    ruta = Path(__file__).resolve().parent / ARCHIVO
+    if not ruta.exists():
         return {}
-    cursor = None
     try:
-        cursor = conexion.cursor(dictionary=True)
-        cursor.execute("SELECT usuario, sal, hash, rol FROM usuarios")
-        return {
-            fila["usuario"]: {
-                "sal": fila["sal"],
-                "hash": fila["hash"],
-                "rol": fila["rol"]
-            }
-            for fila in cursor.fetchall()
-        }
-    except Error as error:
-        messagebox.showerror("Error de base de datos", str(error))
+        with ruta.open("r", encoding="utf-8") as archivo:
+            datos = json.load(archivo)
+        return datos if isinstance(datos, dict) else {}
+    except (OSError, json.JSONDecodeError):
+        messagebox.showerror("Error", "No se pudo leer el archivo de usuarios.")
         return {}
-    finally:
-        if cursor:
-            cursor.close()
-        conexion.close()
 
 
 def guardar_usuarios():
-    conexion = conectar_bd()
-    if conexion is None:
-        messagebox.showerror("Error", "No se pudo conectar con MySQL.")
-        return False
-    cursor = None
+    ruta = Path(__file__).resolve().parent / ARCHIVO
     try:
-        cursor = conexion.cursor()
-        for usuario, datos in usuarios_guardados.items():
-            cursor.execute("""
-                INSERT INTO usuarios (usuario, sal, hash, rol)
-                VALUES (%s, %s, %s, %s)
-                ON DUPLICATE KEY UPDATE
-                    sal = VALUES(sal),
-                    hash = VALUES(hash),
-                    rol = VALUES(rol)
-            """, (usuario, datos["sal"], datos["hash"], datos.get("rol", "Maestro")))
-        conexion.commit()
+        temporal = ruta.with_suffix(".tmp")
+        with temporal.open("w", encoding="utf-8") as archivo:
+            json.dump(usuarios_guardados, archivo, ensure_ascii=False, indent=4)
+        temporal.replace(ruta)
         return True
-    except Error as error:
-        conexion.rollback()
+    except OSError as error:
         messagebox.showerror("Error al guardar usuarios", str(error))
         return False
-    finally:
-        if cursor:
-            cursor.close()
-        conexion.close()
 
 
 def crear_hash(contrasena, sal=None):
@@ -906,294 +805,35 @@ def _datos_vacios():
 
 
 def cargar_datos():
+    ruta = Path(__file__).resolve().parent / ARCHIVO_DATOS
     datos = _datos_vacios()
-    conexion = conectar_bd()
-    if conexion is None:
+    if not ruta.exists():
         return datos
-    cursor = None
     try:
-        _crear_tabla_historial(conexion)
-        cursor = conexion.cursor(dictionary=True)
-
-        cursor.execute("SELECT id, nombre, docente_id FROM grupos ORDER BY nombre")
-        grupos_db = cursor.fetchall()
-        grupo_por_id = {fila["id"]: fila["nombre"] for fila in grupos_db}
-        datos["grupos"] = {fila["nombre"]: [] for fila in grupos_db}
-
-        cursor.execute("""
-            SELECT p.*, g.nombre AS grado, u.usuario AS usuario_cuenta
-            FROM personal p
-            LEFT JOIN grupos g ON g.docente_id = p.id
-            LEFT JOIN usuarios u ON u.personal_id = p.id
-            WHERE p.rol = 'Maestro'
-            ORDER BY p.nombre
-        """)
-        for fila in cursor.fetchall():
-            datos["docentes"].append({
-                "numero": fila.get("numero_empleado") or "",
-                "nombre": fila.get("nombre") or "",
-                "puesto": fila.get("puesto") or "Docente de primaria",
-                "grado": fila.get("grado") or "—",
-                "entrada": fila.get("hora_entrada").strftime("%H:%M") if fila.get("hora_entrada") else "—",
-                "salida": fila.get("hora_salida").strftime("%H:%M") if fila.get("hora_salida") else "—",
-                "telefono": fila.get("telefono") or "—",
-                "contacto_nombre": fila.get("contacto_emergencia") or "—",
-                "emergencia": fila.get("tel_emergencia") or "—",
-                "contacto": fila.get("relacion_contacto") or "—",
-                "seguro": fila.get("seguro") or "—",
-                "ingreso": _fecha_texto(fila.get("fecha_ingreso")) or "—",
-                "usuario": fila.get("usuario_cuenta") or "—",
-                "estado": fila.get("estado") or "En servicio"
-            })
-
-        cursor.execute("""
-            SELECT a.nombre, a.activo, g.nombre AS grupo
-            FROM alumnos a JOIN grupos g ON g.id = a.grupo_id
-            ORDER BY g.nombre, a.nombre
-        """)
-        for fila in cursor.fetchall():
-            if fila["grupo"] in datos["grupos"] and fila["activo"]:
-                datos["grupos"][fila["grupo"]].append(fila["nombre"])
-
-        cursor.execute("""
-            SELECT s.fecha, s.estado, a.nombre AS alumno
-            FROM asistencias s JOIN alumnos a ON a.id = s.alumno_id
-        """)
-        for fila in cursor.fetchall():
-            fecha = _fecha_texto(fila["fecha"])
-            datos["asistencias"].setdefault(fecha, {})[fila["alumno"]] = fila["estado"]
-
-        cursor.execute("""
-            SELECT j.fecha_ausencia AS fecha, j.tipo, j.motivo,
-                   a.nombre AS alumno, g.nombre AS grupo, p.nombre AS registro
-            FROM justificantes j
-            JOIN alumnos a ON a.id = j.alumno_id
-            JOIN grupos g ON g.id = a.grupo_id
-            LEFT JOIN personal p ON p.id = j.registrado_por
-            ORDER BY j.id
-        """)
-        datos["justificantes"] = [{
-            "fecha": _fecha_texto(f["fecha"]), "alumno": f["alumno"],
-            "grupo": f["grupo"], "tipo": f["tipo"], "motivo": f["motivo"],
-            "registro": f["registro"] or "—"
-        } for f in cursor.fetchall()]
-
-        cursor.execute("""
-            SELECT i.fecha, i.tipo, i.prioridad, i.descripcion AS motivo,
-                   a.nombre AS alumno, g.nombre AS grupo, p.nombre AS registro
-            FROM incidencias i
-            JOIN alumnos a ON a.id = i.alumno_id
-            JOIN grupos g ON g.id = a.grupo_id
-            LEFT JOIN personal p ON p.id = i.registrado_por
-            ORDER BY i.id
-        """)
-        datos["incidencias"] = [{
-            "fecha": _fecha_texto(f["fecha"]), "alumno": f["alumno"],
-            "grupo": f["grupo"], "tipo": f["tipo"],
-            "prioridad": f["prioridad"], "motivo": f["motivo"],
-            "registro": f["registro"] or "—"
-        } for f in cursor.fetchall()]
-
-        cursor.execute("""
-            SELECT c.fecha, c.tutor, c.motivo, c.acuerdos,
-                   a.nombre AS alumno, g.nombre AS grupo
-            FROM cartas_compromiso c
-            JOIN alumnos a ON a.id = c.alumno_id
-            JOIN grupos g ON g.id = c.grupo_id
-            ORDER BY c.id
-        """)
-        datos["cartas"] = [{
-            "fecha": _fecha_texto(f["fecha"]), "alumno": f["alumno"],
-            "grupo": f["grupo"], "tutor": f["tutor"],
-            "motivo": f["motivo"], "acuerdos": f["acuerdos"]
-        } for f in cursor.fetchall()]
-
-        cursor.execute("""
-            SELECT fecha, tipo, detalle, grupo, quien
-            FROM historial_registros ORDER BY id
-        """)
-        datos["historial"] = [{
-            "fecha": _fecha_texto(f["fecha"]), "tipo": f["tipo"],
-            "detalle": f["detalle"], "grupo": f["grupo"] or "—",
-            "quien": f["quien"] or "—"
-        } for f in cursor.fetchall()]
-
-        cursor.execute("SELECT nombre, numero_empleado, puesto, telefono, estado FROM personal WHERE rol = 'Director' LIMIT 1")
-        director = cursor.fetchone()
-        if director:
-            datos["director"] = {
-                "nombre": director["nombre"], "numero": director["numero_empleado"],
-                "puesto": director["puesto"], "telefono": director["telefono"] or "—",
-                "estado": director["estado"]
-            }
-
-        conteos = {}
-        for registros in datos["asistencias"].values():
-            for alumno, estado in registros.items():
-                if estado in ("Retardo", "Faltó"):
-                    conteos[alumno] = conteos.get(alumno, 0) + 1
-        datos["notificadas"] = [a for a, total in conteos.items() if total >= UMBRAL_ALERTA]
+        with ruta.open("r", encoding="utf-8") as archivo:
+            guardados = json.load(archivo)
+        if isinstance(guardados, dict):
+            datos.update(guardados)
         return datos
-    except Error as error:
-        messagebox.showerror("Error al cargar la base de datos", str(error))
+    except (OSError, json.JSONDecodeError):
+        messagebox.showerror("Error", "No se pudieron leer los datos escolares.")
         return datos
-    finally:
-        if cursor:
-            cursor.close()
-        conexion.close()
 
 
 DATOS = cargar_datos()
 
 
 def guardar_datos():
-    conexion = conectar_bd()
-    if conexion is None:
-        messagebox.showerror("Error", "No se pudo conectar con MySQL. Los cambios no se guardaron.")
-        return False
-    cursor = None
+    ruta = Path(__file__).resolve().parent / ARCHIVO_DATOS
     try:
-        _crear_tabla_historial(conexion)
-        cursor = conexion.cursor()
-
-        cursor.execute("DELETE FROM historial_registros")
-        cursor.execute("DELETE FROM asistencias")
-        cursor.execute("DELETE FROM justificantes")
-        cursor.execute("DELETE FROM incidencias")
-        cursor.execute("DELETE FROM cartas_compromiso")
-        cursor.execute("DELETE FROM alumnos")
-        cursor.execute("DELETE FROM grupos")
-        cursor.execute("DELETE FROM personal")
-
-        personal_ids = {}
-        numeros_usados = set()
-        for docente in DATOS["docentes"]:
-            numero = _valor_bd(docente.get("numero")) or f"EMP-{len(personal_ids) + 1:03d}"
-            consecutivo = len(personal_ids) + 1
-            while numero in numeros_usados:
-                consecutivo += 1
-                numero = f"EMP-{consecutivo:03d}"
-            numeros_usados.add(numero)
-            cursor.execute("""
-                INSERT INTO personal
-                (numero_empleado, nombre, puesto, rol, telefono,
-                 contacto_emergencia, tel_emergencia, relacion_contacto,
-                 seguro, hora_entrada, hora_salida, fecha_ingreso, estado)
-                VALUES (%s, %s, %s, 'Maestro', %s, %s, %s, %s, %s, %s, %s, %s, %s)
-            """, (
-                numero, docente.get("nombre", "Docente"),
-                docente.get("puesto", "Docente de primaria"),
-                _valor_bd(docente.get("telefono")),
-                _valor_bd(docente.get("contacto_nombre")),
-                _valor_bd(docente.get("emergencia")),
-                _valor_bd(docente.get("contacto")),
-                _valor_bd(docente.get("seguro")),
-                _hora_sql(docente.get("entrada")), _hora_sql(docente.get("salida")),
-                _fecha_sql(docente.get("ingreso")),
-                docente.get("estado") if docente.get("estado") in ("En servicio", "Baja", "Licencia") else "En servicio"
-            ))
-            personal_ids[docente.get("nombre", "")] = cursor.lastrowid
-
-        for docente in DATOS["docentes"]:
-            usuario = _valor_bd(docente.get("usuario"))
-            if usuario and usuario != "—" and docente.get("nombre") in personal_ids:
-                cursor.execute("UPDATE usuarios SET personal_id = %s WHERE usuario = %s", (personal_ids[docente["nombre"]], usuario))
-
-        grupo_ids = {}
-        for grupo in DATOS["grupos"]:
-            docente_id = next((personal_ids[d.get("nombre", "")] for d in DATOS["docentes"] if d.get("grado") == grupo and d.get("nombre") in personal_ids), None)
-            cursor.execute("INSERT INTO grupos (nombre, docente_id) VALUES (%s, %s)", (grupo, docente_id))
-            grupo_ids[grupo] = cursor.lastrowid
-
-        alumno_ids = {}
-        for grupo, alumnos in DATOS["grupos"].items():
-            for nombre in alumnos:
-                cursor.execute("INSERT INTO alumnos (nombre, grupo_id, activo) VALUES (%s, %s, 1)", (nombre, grupo_ids[grupo]))
-                alumno_ids[(grupo, nombre)] = cursor.lastrowid
-
-        def id_alumno(nombre, grupo=None):
-            if grupo and (grupo, nombre) in alumno_ids:
-                return alumno_ids[(grupo, nombre)]
-            for (g, n), identificador in alumno_ids.items():
-                if n == nombre:
-                    return identificador
-            return None
-
-        def id_personal(nombre):
-            return personal_ids.get(nombre)
-
-        for fecha_texto, registros in DATOS["asistencias"].items():
-            fecha = _fecha_sql(fecha_texto)
-            if not fecha:
-                continue
-            for alumno, estado in registros.items():
-                alumno_id = id_alumno(alumno)
-                if alumno_id and estado in ("Asistió", "Retardo", "Faltó"):
-                    cursor.execute("""
-                        INSERT INTO asistencias (alumno_id, fecha, estado)
-                        VALUES (%s, %s, %s)
-                    """, (alumno_id, fecha, estado))
-
-        for registro in DATOS["justificantes"]:
-            alumno_id = id_alumno(registro.get("alumno"), registro.get("grupo"))
-            fecha = _fecha_sql(registro.get("fecha"))
-            if alumno_id and fecha:
-                tipo = registro.get("tipo") if registro.get("tipo") in ("Enfermedad", "Familiar", "Otro") else "Otro"
-                cursor.execute("""
-                    INSERT INTO justificantes
-                    (alumno_id, fecha_ausencia, tipo, motivo, registrado_por)
-                    VALUES (%s, %s, %s, %s, %s)
-                """, (alumno_id, fecha, tipo, registro.get("motivo", "Sin descripción"), id_personal(registro.get("registro"))))
-
-        for registro in DATOS["incidencias"]:
-            alumno_id = id_alumno(registro.get("alumno"), registro.get("grupo"))
-            fecha = _fecha_sql(registro.get("fecha"))
-            if alumno_id and fecha:
-                tipo = registro.get("tipo") if registro.get("tipo") in ("Conducta", "Académico", "Incidente", "Otro") else "Otro"
-                prioridad = registro.get("prioridad") if registro.get("prioridad") in ("Baja", "Media", "Alta") else "Media"
-                cursor.execute("""
-                    INSERT INTO incidencias
-                    (alumno_id, fecha, tipo, prioridad, descripcion, registrado_por)
-                    VALUES (%s, %s, %s, %s, %s, %s)
-                """, (alumno_id, fecha, tipo, prioridad, registro.get("motivo", "Sin descripción"), id_personal(registro.get("registro"))))
-
-        for registro in DATOS["cartas"]:
-            alumno_id = id_alumno(registro.get("alumno"), registro.get("grupo"))
-            grupo_id = grupo_ids.get(registro.get("grupo"))
-            fecha = _fecha_sql(registro.get("fecha"))
-            if alumno_id and grupo_id and fecha:
-                cursor.execute("""
-                    INSERT INTO cartas_compromiso
-                    (alumno_id, grupo_id, tutor, fecha, motivo, acuerdos)
-                    VALUES (%s, %s, %s, %s, %s, %s)
-                """, (
-                    alumno_id, grupo_id, registro.get("tutor", "Tutor"), fecha,
-                    registro.get("motivo", "No especificado"),
-                    registro.get("acuerdos", "No especificados")
-                ))
-
-        for registro in DATOS["historial"]:
-            fecha = _fecha_sql(registro.get("fecha"))
-            if fecha:
-                cursor.execute("""
-                    INSERT INTO historial_registros (fecha, tipo, detalle, grupo, quien)
-                    VALUES (%s, %s, %s, %s, %s)
-                """, (
-                    fecha, registro.get("tipo", "Registro"),
-                    registro.get("detalle", ""), registro.get("grupo", "—"),
-                    registro.get("quien", "—")
-                ))
-
-        conexion.commit()
+        temporal = ruta.with_suffix(".tmp")
+        with temporal.open("w", encoding="utf-8") as archivo:
+            json.dump(DATOS, archivo, ensure_ascii=False, indent=4)
+        temporal.replace(ruta)
         return True
-    except Error as error:
-        conexion.rollback()
-        messagebox.showerror("Error al guardar en MySQL", str(error))
+    except OSError as error:
+        messagebox.showerror("Error al guardar", str(error))
         return False
-    finally:
-        if cursor:
-            cursor.close()
-        conexion.close()
 
 
 def parse_fecha(texto):
