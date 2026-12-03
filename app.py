@@ -4067,7 +4067,8 @@ def abrir_panel_director(root):
 
 
         def pantalla_diccionario():
-            limpiar_body("Diccionario Inglés–Español")
+            limpiar_body("Diccionario Inglés–" \
+            "Español")
             lienzo, contenido = crear_area_desplazable(body, DOC_FONDO)
 
             tk.Label(
@@ -5627,10 +5628,12 @@ def mostrar_codigo():
 ventana = tk.Tk()
 ventana.title("Sistema de control escolar")
 ventana.geometry("1100x700")
-ventana.minsize(620, 430)
+ventana.minsize(320, 430)
 ventana.resizable(True, True)
 ventana.configure(bg=AZUL_OSCURO)
 ventana.state("zoomed")
+
+var_codigo = tk.BooleanVar(value=False)
 
 contenedor = tk.Frame(ventana, bg=AZUL_OSCURO)
 contenedor.pack(fill="both", expand=True, padx=20, pady=20)
@@ -5642,19 +5645,6 @@ izquierda = tk.Frame(
 )
 izquierda.pack(side="left", fill="both")
 izquierda.pack_propagate(False)
-
-
-def ajustar_login(event=None):
-    ancho = ventana.winfo_width()
-    if ancho < 800:
-        izquierda.config(width=230)
-    elif ancho < 1000:
-        izquierda.config(width=300)
-    else:
-        izquierda.config(width=400)
-
-
-ventana.bind("<Configure>", ajustar_login, add="+")
 
 espacio_imagen = tk.Frame(
     izquierda,
@@ -5670,7 +5660,7 @@ espacio_imagen.pack(
 )
 
 datos_imagen_plantel = base64.b64decode(
-    "UklGRsYRAABXRUJQVlA4WAoAAAAgAAAAVwEAhQAASUNDUMgBAAAAAAHIAAAAAAQwAABtbnRyUkdCIFhZWiAH4AABAAEAAAAAAABhY3NwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAA9tYAAQAAAADTLQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAlkZXNjAAAA8AAAACRyWFlaAAABFAAAABRnWFlaAAABKAAAABRiWFlaAAABPAAAABR3dHB0AAABUAAAABRyVFJDAAABZAAAAChnVFJDAAABZAAAAChiVFJDAAABZAAAAChjcHJ0AAABjAAAADxtbHVjAAAAAAAAAAEAAAAMZW5VUwAAAAgAAAAcAHMAUgBHAEJYWVogAAAAAAAAb6IAADj1AAADkFhZWiAAAAAAAABimQAAt4UAABjaWFlaIAAAAAAAACSgAAAPhAAAts9YWVogAAAAAAAA9tYAAQAAAADTLXBhcmEAAAAAAAQAAAACZmYAAPKnAAANWQAAE9AAAApbAAAAAAAAAABtbHVjAAAAAAAAAAEAAAAMZW5VUwAAACAAAAAcAEcAbwBvAGcAbABlACAASQBuAGMALgAgADIAMAAxADZWUDgg2A8AANBIAJ0BKlgBhgA+MRiKQ6IhoRNbVJQgAwSzt3C4twFX0/G47zy+J/9b68P8xzBnnAdCz9QPQ6/cDrZv4jwPH6q+iR+6/WQaqh4m/of4td+n9r8O/xX5P+2/lJ6mn7N0UP976K/J37z+Z/979Yf7v4b+4nUL9Gf3H8yfNB/t+a56BfvB8L/1n+B/JbzPv4r0A+onmF/6nyCf+r4g1AX8Lf8//Jfkz7oP+v/kfzS9yXyl/3fUS/4vqS///rnP0H//JGZmZmdTXte72LoyxSbhFcQAVm8j/lMgIdGshSrFFvQh3O49FGZmZmZmeyyTqlcpb+An29PePhCGv2lyHySz4hk374G5qAM54fXpTzT9+OaarlG7MzG1ChE/VVVbgT4moI2GqK/Dt/5/1oEBM5xPuQ8wADjy5alam5MhkcUqVfMxWPWHBbJqk2HhrMzNCxEgE7u7w4XsUlW0Dc3y80anojG5FzGVLhAB/Pu3fcwz8JBwo4l9BiX4ywitAAAAAAABlmW+mGGeBK5qCsYhcO0KIypjWzk8KlDuvZVsinUxM9geThS6mSu7u7u7u78MrnDG5/hC+kfC3lSrnVladCudZXxPYtI8h+CiRLTtTjktHM8YAAAhTgABOBUqKPBkYBBByqqP9IgpIAlD1tlrYiZAA3mdbu7vmibu87GyJFibC/UrQdZUZaDgc3xxFZPwzbBHd/iFQjH5/pTBxkpoDMDudj/RYt/YrDKAWqqO7g/TemZmLdeMLCKeaGe5DUnBNzSzJYEhlHHant2zMzHPwZSXoAD+/73cYKx66DeU5Oc4PwdVmJ+lO0/MdZ3Pz+X2D119j2NDKfQ5gX4odcXbPPtDFtBywOWO8k67GHrS4ZoaYvhBIxMcp3DAtSX6Ax1qcswxOo9GPBzLJ57LttoV/S9nv3OH4X2/BraHbzesd0o+H3fpoqtKBPZJwovx/y2cHbgzZg2AOgvtPrHMaLqXv0fcX6hXAG7IR616Dg6l4oOrQtd8RFCrinfGxdUfvvdJUDog8gBWFHMz64zjXBq7Ab7ccLoadqQB6cJ47CfPEPJmY52eA3F5hQIkjVAAt9sA6JyioJ62mmQgOSjv/G5z5PEoqUynR+xc4QE6zis8oDID9Lhq9z/zb1g8v515yHjziL2X+YCMNhWg3JdbhiMuEZX+eWVQMYZ+a0VVIpc2utV1ECg3P1DTJPYdPtyPsMCsNidrt3UcfF/EPZc8P26jkZKvPZCHyYxiEmTncNnkaZ29eXIR1iy0Qwa+9VwR0AFP027eMC5JKqavBF4yzipT7oP9sVnB+VFD2QbyMu79I9YuOuj3N1hRcrKH5opALWSCeuilPg1pMJbxHtH+XhNbUtzeppOwUxPoMARttVR0VfWKM2TVsWSmZx4kn2+h83KFFIZj9LnEjeUHc1lD6rSaH6BjNbNMHA8v3zTUy2fPbRFmyOepPP+vprbbaYLN/dxaxcvLqCKPUx1U9FWS6UD1KJHqO3lbJOsQvlAexZ1x+1iwFGyWkKnqy8usulY0qqimMmUEIUVwBpoE8BnDXaobH2uZZQaFSuSiS1rmmg9yCIfkcHDG/TOn5zQn6+yL//+McHyLrUoAJlTf/PZaF7v275a57MDuPTb4D47oERrJS+XJ9RF0KzaEBPqBIdbgTpemirkKbzmFHq/gC3q1lbDr7tzEPYzTLoStOQFAaqzorwDZaMvxdDY/j2tuP+SOeV3EUrDD1jywZdjSIhZPlYXMggXsJzmBcvWhYsSD8Rc8TtO3zZ7hPN4RM/yXeWk4t3h7flssZuTFLf4cpkFRoCOnER8eWIkGe2Vfmyt/bwkOtLD0DN3jbiv7/U0dX7zopV+KTaOWiiaWBs7oAvw7yuEOMLaxSirta+ba05iBZcuRSraB0QfzQRKWYET2ShcUt5EfqzoRxaETfYECPdHdWaXiNxGK+l9zO+gXm78ahe47uPTLp3D2OKIx1zYcRGVv8k8ieqIlGVioaRYTPsgzG0THCgm/wVEi0qwd5oF3ZuNBUgHUuvYiyl8e7PXcN/i/PA6jzvnhSINMsnqIAoOvRmOpe87MJ52wP2vsPeIMTHOzytfi9fpockd8cI6Yh+86in24xsGLsFvyu65obF+uH6srDaLe8ZPKD0P6GoqQGeLFlksgWb9T7pKe0E5eFshQpO0ExugGCUVlXJ6JPT+TX669wBnibQPkbigQ2yO/8tD1XnMfd/Z7ux2z966zb/EvkOBK2T8U7bCosC9H1NReNHja2PYNOzMwZQLP7KIgkpK7rmBxUX+MHAfYd5fVhmxKQj8pAYkDJdv+mN1r/EsaTRzcRl05c9R+eRtX817b+eK+/hDqeIa6AZtEeaJ8yiJNaBipTY1LnFMi8v8WPM+MrVhQ9gnAtkzK5RmJ4BXoDf7zSlwrrKTcepfBWEemkWKaSL/56Vy2bO1pqRaDfp4P+2b2pRiR5+/5Ghu2LCRo87gEuH1tR0F6hJMZ3j5SxaNpPpdVj7IW1enAwrl5lpJWhBxH6fBHNJ+EozOxNIMlhUKi9AmJYcFYP5ytAaFNwOZ04/Ohr3wIV+kH/lJmoOWwQS10ZPY/s5Xifr9C0Z6Zy0rZkE7jAKSuTR5/WmbwGJNZCBiwLbh/htlm3X0PbpkU8S/+7CeGuRYfAvxX97zl1b2AxkGR4UrFpSMS5/h50uueR6TQ4uGl4ht34QAqNiacChO/iDXGXAp3IZaY+GL1lb5ayLzjrCSy6Lwj7lHPsN6Bc9o3M3yXr6cJXC7q+qtc6uE/oClYRW+TqLNI5kSuBWHa8v8FnzJQLZ1GwaGCMz4yFQmX3tmX+nuiMbr2ay2R5jM9hmF4REEyGRWfgkA5JF4x19BKXYxSylBxEykEx8EzynrYSd1+cusXIqBlnqLcKizVaU61Hzj7V1fTvYA4gRT65SKbYdv3St8KCTLL6eSbtRvpX9uCCFe5CT0M5hS2kBuOSggz45gMM7YUbjxaGW4U973lNMAFNQeSPsjWqshEoKRSsfMGQQZMP/xNqe3au8hB0aYZ/qjEuZG4ZkYg0086uKixBjRJCOEUl8o9E3iror3XegLl9r2+9/ChM9SiEr9ckig4jAZQtBz0gMvhiS8TeeDVn1Xq9XrmlqJ7ANLWud69Nr+NsPOV3usODWEXgJYGBcKOwfohfMMQ7yB3W4pUcgTuPU0QqNyPSviH+1Zt6VmoFxcITEpn0qQyZK6D+RfMemwIgswgRJmYN+Iwi7sMnXDeSNDYnsG7Rnk5qESA3njlXyK8qE0EWsSRe7SWI83PoscPKdu7LuIzb6uUgt+UkIiUbOyjvWnVyeja7d56ny04Yqd69jGa6dlpiFPhX+he8/qkExCwQTG3i3LiULUpJ3JL1I90N4YHRlVfAzYBAJTCTqi8wzP8OY7yd0ou6i0lHyDaVUK7bAn9bdSxsC0ocMtkcdG4janjj2BcY0Gwjalb8d9hVDHc5WMP6k+Dri+yBQrRe7kWF0owvsCxYZjWKvQhO/yL0E2cSqJWNlt6aDFMtOgfSbt9nRH9JpP49R0ptYFVpwq/RFngToc9zDoHVn6cwm3LRFxmb9rSBKDjX8/SzHm+VFZG1rdOsLwG3JwkpifxcXjNInwrr7n96XJuRERPYqu13h+QTGBkcpusi58iUbMP0uNfnmSxOp0x3X5L1+MpII/FXyANRuPQnRABRJNeS0NP1wmP+b+A1yIbn8MLNhasmMaQK7d8m5lSqL3yeWYQENUFYevbTlJoefFRhir4e8iBk55JsRmsNpThePCYVCx2f7uxxR7FGFxayx2KXCi/cFCcL7cJWyTIF7Ye7M//5SmL/M2gIJQFr5NUPp5EMryW4/Pi7soPl/DxlLQeyQ3nd57exUDZlL8ppggtnLOgkZ/OzN8KMNhCitETlrgMexBQ8V3Yl9VwZZjGFU+roQEZ8ZVYrr3QZrG6J3DSnpdVwDGcweizD23N4iQPgsJBxYmO19UeSyw/bnc+copM9IkQtFmnSs8tMtxHHGiiZOMSl5rEqL6/nuRW6+lWty7Ivg19Wg1t9QpospjQKfaB6cWq1VGQPyzVPVPgutkT0dD7HD+lK55zcjDl5HownGcpPCCCs9R8v3eGdaEbKvQ2FHNCqugr0b+Pw8CnK7ebpHGclSjrTo417Jak2jNrGK15b7iVeo/ffC/VMMva7Da/OQiw/WtmXxrBP6sDYotz3rTfzQ0Bayz+WxVIqEtp0+QM4s6N81Q0C7eJMjtA2yg04YwUoVq0+ui9ODPgFkamqQSrCGAC7gq1Hz7hAnqwBqpFwdljZ6XoJHDJ00+FN16MNeFIgq89Uv+nKpNeflkazix/H4p7hp4sw2gmcdWpgt46T0/T4tQpVKN0Ejd62rlcCTBCqY5M14fHs4NLCbBEf9wt8SF/kWifGmg73FR0Dhf/XLeeO2Rn0/P+D4kvCZWS2bCSkUTARpkBkpwrdDhPbS0eQI6jtY/yItVn5qE9FKop9sh2urtpoVGbzgRZhr5MGVQoIHgIfqCcbxcgF+y5uJX9dDasfkmyz+SDnfkNZ0rlPT+kCXhln/PKZwoXlSRssRTGypeo/Kr1/OmGiy/WN/8zxFie/BJ39wR1D4XjB/OpsHufQDjHfTHnKYUcR9fMSPfLBPzujVo5VAfCFZliFJ/68+iaY+3WK4Ebrwgs3HC0sVu3D/xkB3dv/2ECTYEAozaOlIltBVdn4x1/LXPdGYTWoOC073R32EfVfTeNXfzwrxtbrsVj23M/Y6wLSrp2AC6PFmWKR4/4H0HH5z6VBZTn+LbgCICkL+cJKUYawQDGPo33rZ2deHTTvemxAkV/7dcfybOXPGT+RmGRCTLs/EFq2guhbn8LI6t71dhATIsQUjwq58z8BvKJvtP48XRFZxjKPBYyCP7MRQZ67SPs8Getdc6zx6Zh6GkGVfurhxqDYfyrd6Pe7eYlE1uBkQx7L4OCdI1twluSE8Uptpqa31HsKCbED/hq31w+KegT/N0wzW0iulMXPgDtbCJdvIWFopWHjbY+JYI37Bp6Q9kj+x5IRVkJWCIcUrUF99f7fKhFYFut2qWa5dPWG4DJAU17CJ6vf/okboGDdjbqFnrF01sv/kzN0t6p+ZpnN26IpVccJ7nsHa8UxWpEt5NkxWONWEKFlNK6aZ63khCeRX0HkHRbRUkXvEDstJF1mTStCCCigjF5GStSzshDs4k5pLy4azyalL1ote3fSf8pqmZLjvZ9+z2CSQbxcjk6/4iSAPuIHdr0ZBp/WrxEUOPBQsQKohymBA0UtyVoilkh/xI8lLdl5nK+k312QGGVIMob+9wAoFvRtheHRTJlX1WB4RwD331N9XYecZk0tZQlk1I5kw3yU2BKtCeArzgtF3bdjeWx5TUVJwiG6KGwH9cKcmLCiOK97udRw1AfAbkAAA=="
+    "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"
 )
 imagen_plantel_original = Image.open(
     io.BytesIO(datos_imagen_plantel)
@@ -5683,6 +5673,7 @@ etiqueta_imagen_plantel = tk.Label(
 etiqueta_imagen_plantel.pack(fill="both", expand=True, padx=10, pady=10)
 referencia_imagen_plantel = None
 
+
 def ajustar_imagen_plantel(event=None):
     global referencia_imagen_plantel
     ancho = max(1, espacio_imagen.winfo_width() - 20)
@@ -5691,6 +5682,7 @@ def ajustar_imagen_plantel(event=None):
     imagen.thumbnail((ancho, alto), Image.Resampling.LANCZOS)
     referencia_imagen_plantel = ImageTk.PhotoImage(imagen)
     etiqueta_imagen_plantel.config(image=referencia_imagen_plantel)
+
 
 espacio_imagen.bind("<Configure>", ajustar_imagen_plantel)
 
@@ -5728,64 +5720,109 @@ tk.Label(
     fg=SUAVE
 ).pack(anchor="w", padx=28, pady=(0, 22))
 
-derecha = tk.Frame(
-    contenedor,
-    bg=TARJETA
-)
+derecha = tk.Frame(contenedor, bg=TARJETA)
 derecha.pack(side="left", fill="both", expand=True)
 
-formulario = tk.Frame(
-    derecha,
-    bg=TARJETA
-)
-formulario.place(
-    relx=0.5,
-    rely=0.5,
-    anchor="center",
-    relwidth=0.62
-)
+formulario = tk.Frame(derecha, bg=TARJETA)
+formulario.place(relx=0.5, rely=0.5, anchor="center", relwidth=0.62)
 
-tk.Label(
-    formulario,
-    text="Bienvenido",
-    font=("Arial", 27, "bold"),
-    bg=TARJETA,
-    fg=BLANCO
-).pack(anchor="w", pady=(0, 5))
+ELEMENTOS_LOGIN = []
 
-tk.Label(
-    formulario,
-    text="Inicia sesión para continuar",
-    font=("Arial", 11),
-    bg=TARJETA,
-    fg=SUAVE
-).pack(anchor="w", pady=(0, 28))
+
+def registrar_login(widget, tamano, negrita=False, pady_int=None,
+                    ipady=None, sep=None, fuente="Arial"):
+    ELEMENTOS_LOGIN.append({
+        "w": widget, "tam": tamano, "neg": negrita,
+        "pady_int": pady_int, "ipady": ipady, "sep": sep, "fuente": fuente
+    })
+
+
+def calcular_escala():
+    ancho = max(ventana.winfo_width(), 1)
+    alto = max(ventana.winfo_height(), 1)
+    return max(0.6, min(1.25, min(ancho / 1100, alto / 700)))
+
+
+def ajustar_login(event=None):
+    if event is not None and event.widget is not ventana:
+        return
+
+    ancho = ventana.winfo_width()
+    esc = calcular_escala()
+
+    if ancho < 760:
+        if izquierda.winfo_manager():
+            izquierda.pack_forget()
+    else:
+        if not izquierda.winfo_manager():
+            izquierda.pack(side="left", fill="both", before=derecha)
+        izquierda.config(width=300 if ancho < 1000 else 400)
+
+    if ancho < 500:
+        relancho = 0.92
+    elif ancho < 760:
+        relancho = 0.85
+    elif ancho < 1000:
+        relancho = 0.75
+    else:
+        relancho = 0.62
+    formulario.place_configure(relwidth=relancho)
+
+    for e in ELEMENTOS_LOGIN:
+        w = e["w"]
+        opciones = {}
+        opciones["font"] = (
+            e["fuente"], max(7, round(e["tam"] * esc)),
+            "bold" if e["neg"] else "normal"
+        )
+        if e["pady_int"] is not None:
+            opciones["pady"] = max(3, round(e["pady_int"] * esc))
+        w.config(**opciones)
+
+        pack_opts = {}
+        if e["ipady"] is not None:
+            pack_opts["ipady"] = max(3, round(e["ipady"] * esc))
+        if e["sep"] is not None:
+            arriba, abajo = e["sep"]
+            pack_opts["pady"] = (round(arriba * esc), round(abajo * esc))
+        if pack_opts:
+            w.pack_configure(**pack_opts)
+
+
+lbl_bienvenido = tk.Label(
+    formulario, text="Bienvenido", font=("Arial", 27, "bold"),
+    bg=TARJETA, fg=BLANCO
+)
+lbl_bienvenido.pack(anchor="w", pady=(0, 5))
+registrar_login(lbl_bienvenido, 27, True, sep=(0, 5))
+
+lbl_subtitulo = tk.Label(
+    formulario, text="Inicia sesión para continuar",
+    font=("Arial", 11), bg=TARJETA, fg=SUAVE
+)
+lbl_subtitulo.pack(anchor="w", pady=(0, 28))
+registrar_login(lbl_subtitulo, 11, sep=(0, 28))
 
 
 def crear_etiqueta(texto):
-    tk.Label(
-        formulario,
-        text=texto,
-        font=("Arial", 9, "bold"),
-        bg=TARJETA,
-        fg="#cbd5e1"
-    ).pack(anchor="w", pady=(0, 7))
+    etiqueta = tk.Label(
+        formulario, text=texto, font=("Arial", 9, "bold"),
+        bg=TARJETA, fg="#cbd5e1"
+    )
+    etiqueta.pack(anchor="w", pady=(0, 7))
+    registrar_login(etiqueta, 9, True, sep=(0, 7))
+    return etiqueta
 
 
 def crear_entrada(mostrar=None):
     campo = tk.Entry(
-        formulario,
-        font=("Arial", 11),
-        bg=CAMPO,
-        fg=BLANCO,
-        insertbackground=BLANCO,
-        relief="flat",
-        highlightthickness=1,
-        highlightbackground=BORDE,
-        highlightcolor=AZUL,
+        formulario, font=("Arial", 11), bg=CAMPO, fg=BLANCO,
+        insertbackground=BLANCO, relief="flat", highlightthickness=1,
+        highlightbackground=BORDE, highlightcolor=AZUL,
         show=mostrar or ""
     )
     campo.pack(fill="x", ipady=10, pady=(0, 18))
+    registrar_login(campo, 11, ipady=10, sep=(0, 18))
     return campo
 
 
@@ -5795,77 +5832,60 @@ entrada_usuario = crear_entrada()
 crear_etiqueta("CONTRASEÑA")
 entrada_contrasena = crear_entrada("*")
 
+
 def mostrar_contrasena():
-        entrada_contrasena.config(show="")
-        boton_ojo.config(text="🙈")
+    entrada_contrasena.config(show="")
+    boton_ojo.config(text="🙈")
+
 
 def ocultar_contrasena():
-        entrada_contrasena.config(show="*")
-        boton_ojo.config(text="👁️")
-        
-def alterar_contrasena():
-    if entrada_contrasena.cget("show") =="*":
-        mostrar_contrasena()
+    entrada_contrasena.config(show="*")
+    boton_ojo.config(text="👁️")
 
+
+def alterar_contrasena():
+    if entrada_contrasena.cget("show") == "*":
+        mostrar_contrasena()
     else:
         ocultar_contrasena()
 
+
 boton_ojo = tk.Button(
-    formulario,
-    text="👁️",
-    command=alterar_contrasena,
-    bg=CAMPO,
-    fg=BLANCO,
-    relief="flat",
-    cursor="hand2",
-    font=("Segoe UI",
-    10))
+    formulario, text="👁️", command=alterar_contrasena,
+    bg=CAMPO, fg=BLANCO, relief="flat", cursor="hand2",
+    font=("Segoe UI", 10)
+)
 boton_ojo.pack(anchor="e", pady=(2, 0))
+registrar_login(boton_ojo, 10, pady_int=2, sep=(2, 0), fuente="Segoe UI")
 
 entrada_codigo = tk.Entry(
-    formulario,
-    font=("Arial", 11),
-    bg=CAMPO,
-    fg=BLANCO,
-    insertbackground=BLANCO,
-    relief="flat",
-    highlightthickness=1,
-    highlightbackground=BORDE,
-    show="*"
+    formulario, font=("Arial", 11), bg=CAMPO, fg=BLANCO,
+    insertbackground=BLANCO, relief="flat", highlightthickness=1,
+    highlightbackground=BORDE, show="*"
 )
 
-tk.Button(
-    formulario,
-    text="Iniciar sesión",
-    command=entrar,
-    font=("Arial", 11, "bold"),
-    bg=AZUL,
-    fg=AZUL_OSCURO,
-    activebackground="#33d0ff",
-    activeforeground=AZUL_OSCURO,
-    relief="flat",
-    cursor="hand2",
-    pady=12
-).pack(fill="x", pady=(10, 18))
+boton_entrar = tk.Button(
+    formulario, text="Iniciar sesión", command=entrar,
+    font=("Arial", 11, "bold"), bg=AZUL, fg=AZUL_OSCURO,
+    activebackground="#33d0ff", activeforeground=AZUL_OSCURO,
+    relief="flat", cursor="hand2", pady=12
+)
+boton_entrar.pack(fill="x", pady=(10, 18))
+registrar_login(boton_entrar, 11, True, pady_int=12, sep=(10, 18))
 
-tk.Frame(
-    formulario,
-    bg=BORDE,
-    height=1
-).pack(fill="x", pady=(0, 17))
+separador_login = tk.Frame(formulario, bg=BORDE, height=1)
+separador_login.pack(fill="x", pady=(0, 17))
 
-tk.Button(
-    formulario,
-    text="Crear cuenta",
-    command=registrar_usuario,
-    font=("Arial", 10, "bold"),
-    bg=BOTON_SECUNDARIO,
-    fg=SUAVE,
-    activebackground="#2a3b70",
-    activeforeground=BLANCO,
-    relief="flat",
-    cursor="hand2",
-    pady=11
-).pack(fill="x")
+boton_crear = tk.Button(
+    formulario, text="Crear cuenta", command=registrar_usuario,
+    font=("Arial", 10, "bold"), bg=BOTON_SECUNDARIO, fg=SUAVE,
+    activebackground="#2a3b70", activeforeground=BLANCO,
+    relief="flat", cursor="hand2", pady=11
+)
+boton_crear.pack(fill="x")
+registrar_login(boton_crear, 10, True, pady_int=11)
+
+ventana.bind("<Configure>", ajustar_login, add="+")
+ventana.after(100, ajustar_login)
 
 ventana.mainloop()
