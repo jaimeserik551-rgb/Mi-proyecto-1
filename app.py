@@ -5417,7 +5417,7 @@ def abrir_panel_maestro(panel, usuario):
             text="MENÚ PRINCIPAL",
             bg=MARINO,
             fg="#91A4BF",
-            font=("Segoe UI", 8, "bold")
+            fort=("Segoe UI", 8, "bold")
         ).pack(anchor="w", padx=22, pady=(0, 10))
 
         opciones = [
@@ -5866,12 +5866,21 @@ def alterar_contrasena():
 
 
 boton_ojo = tk.Button(
-    formulario, text="👁️", command=alterar_contrasena,
-    bg=CAMPO, fg=BLANCO, relief="flat", cursor="hand2",
+    entrada_contrasena,
+    text="👁️",
+    command=alterar_contrasena,
+    bg=CAMPO,
+    fg=BLANCO,
+    relief="flat",
+    cursor="hand2",
     font=("Segoe UI", 10)
 )
-boton_ojo.pack(anchor="e", pady=(2, 0))
-registrar_login(boton_ojo, 10, pady_int=2, sep=(2, 0), fuente="Segoe UI")
+boton_ojo.place(
+    relx=1.0,
+    rely=0.5,
+    anchor="e",
+    x=-8
+)
 
 entrada_codigo = tk.Entry(
     formulario, font=("Arial", 11), bg=CAMPO, fg=BLANCO,
