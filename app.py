@@ -7,6 +7,8 @@ import tempfile
 import json
 import os
 import re
+import csv
+import copy
 import hashlib
 import secrets
 import html as html_lib
@@ -1270,10 +1272,31 @@ COLUMNAS_PLANTILLA = {
     ]
 }
 
+COLUMNAS_TEXTO_PLANTILLA = {
+    "Entrada", "Salida", "Teléfono", "Teléfono de emergencia",
+    "Usuario", "Número de empleado"
+}
+
+ENCABEZADOS_CONOCIDOS = {
+    "nombre", "alumno", "nombre del alumno", "nombre completo", "nombres",
+    "nombre s", "apellido paterno", "apellido materno", "grupo", "grado",
+    "grado y grupo", "docente", "maestro", "puesto", "cargo", "entrada",
+    "hora de entrada", "salida", "hora de salida", "telefono", "celular",
+    "nombre del contacto", "telefono de emergencia", "emergencia",
+    "relacion del contacto", "relacion", "contacto", "afiliacion medica",
+    "seguro", "fecha de ingreso", "ingreso", "usuario", "numero de empleado",
+    "numero", "no de empleado", "n empleado", "numero empleado"
+}
+
+NOMBRES_HOJA_GENERICOS = re.compile(
+    r"(hoja|sheet|libro|alumnos|alumno|datos|docentes|docente|plantilla|lista)\d*"
+)
+
 
 def descargar_plantilla(tipo):
     try:
         from openpyxl import Workbook
+        from openpyxl.styles import Font, PatternFill, Alignment
     except ImportError:
         _falta_openpyxl()
         return
@@ -1287,7 +1310,19 @@ def descargar_plantilla(tipo):
     libro = Workbook()
     hoja = libro.active
     hoja.title = tipo.capitalize()
-    hoja.append(COLUMNAS_PLANTILLA[tipo])
+    columnas = COLUMNAS_PLANTILLA[tipo]
+    hoja.append(columnas)
+    for indice, titulo in enumerate(columnas, start=1):
+        celda = hoja.cell(row=1, column=indice)
+        celda.font = Font(bold=True, color="FFFFFF")
+        celda.fill = PatternFill("solid", fgColor="2563EB")
+        celda.alignment = Alignment(horizontal="center", vertical="center")
+        letra = celda.column_letter
+        hoja.column_dimensions[letra].width = max(18, len(titulo) + 6)
+        if titulo in COLUMNAS_TEXTO_PLANTILLA:
+            for fila in range(2, 502):
+                hoja.cell(row=fila, column=indice).number_format = "@"
+    hoja.freeze_panes = "A2"
     try:
         libro.save(ruta)
         messagebox.showinfo(
@@ -1299,48 +1334,110 @@ def descargar_plantilla(tipo):
         messagebox.showerror("Error al guardar", f"No se pudo guardar la plantilla:\n{error}")
 
 
+def _normalizar_encabezado(valor):
+    texto = normalizar_texto(str(valor if valor is not None else ""))
+    return re.sub(r"[^a-z0-9]+", " ", texto).strip()
+
+
+def _valor_a_texto(valor):
+    if valor is None:
+        return ""
+    if isinstance(valor, datetime):
+        if valor.year < 1901:
+            return valor.strftime("%H:%M")
+        return valor.strftime("%d/%m/%Y")
+    if isinstance(valor, date):
+        return valor.strftime("%d/%m/%Y")
+    if isinstance(valor, hora_t):
+        return valor.strftime("%H:%M")
+    if isinstance(valor, bool):
+        return "Sí" if valor else "No"
+    if isinstance(valor, float):
+        if valor.is_integer():
+            return str(int(valor))
+        return str(valor)
+    return " ".join(str(valor).split())
+
+
+def _hojas_del_archivo(ruta):
+    sufijo = Path(ruta).suffix.lower()
+    if sufijo == ".csv":
+        for codificacion in ("utf-8-sig", "cp1252"):
+            try:
+                with open(ruta, "r", encoding=codificacion, newline="") as archivo:
+                    muestra = archivo.read(4096)
+                    archivo.seek(0)
+                    try:
+                        dialecto = csv.Sniffer().sniff(muestra, delimiters=",;\t")
+                    except csv.Error:
+                        dialecto = csv.excel
+                    filas = [tuple(f) for f in csv.reader(archivo, dialecto)]
+                return [("", filas)]
+            except UnicodeDecodeError:
+                continue
+        raise ValueError("No se pudo leer la codificación del archivo CSV.")
+    if sufijo == ".xls":
+        raise ValueError(
+            "El formato .xls antiguo no es compatible.\n\n"
+            "Abre el archivo en Excel y guárdalo como «Libro de Excel (.xlsx)»."
+        )
+    from openpyxl import load_workbook
+    libro = load_workbook(ruta, data_only=True)
+    try:
+        return [
+            (hoja.title, [tuple(f) for f in hoja.iter_rows(values_only=True)])
+            for hoja in libro.worksheets
+            if hoja.sheet_state == "visible"
+        ]
+    finally:
+        libro.close()
+
+
+def _localizar_encabezado(filas):
+    for indice, fila in enumerate(filas[:20]):
+        encabezados = [_normalizar_encabezado(c) for c in fila]
+        if any(e in ENCABEZADOS_CONOCIDOS for e in encabezados):
+            return indice
+    return None
+
+
 def _leer_filas_excel(ruta):
     try:
-        from openpyxl import load_workbook
+        hojas = _hojas_del_archivo(ruta)
     except ImportError:
         _falta_openpyxl()
         return None
-    try:
-        libro = load_workbook(ruta, read_only=True, data_only=True)
-        filas = list(libro.active.iter_rows(values_only=True))
-        libro.close()
-    except Exception as error:
-        messagebox.showerror("Error", f"No se pudo leer el archivo de Excel:\n{error}")
+    except ValueError as error:
+        messagebox.showerror("Formato no compatible", str(error))
         return None
-    if len(filas) < 2:
+    except Exception as error:
+        messagebox.showerror("Error", f"No se pudo leer el archivo:\n{error}")
+        return None
+
+    resultado = []
+    for titulo, filas in hojas:
+        posicion = _localizar_encabezado(filas)
+        if posicion is None:
+            continue
+        encabezados = [_normalizar_encabezado(c) for c in filas[posicion]]
+        for numero, fila in enumerate(filas[posicion + 1:], start=posicion + 2):
+            if not any(c is not None and str(c).strip() for c in fila):
+                continue
+            registro = {"_hoja": titulo, "_fila": numero}
+            for i, encabezado in enumerate(encabezados):
+                if not encabezado or i >= len(fila) or encabezado in registro:
+                    continue
+                registro[encabezado] = _valor_a_texto(fila[i])
+            resultado.append(registro)
+
+    if not resultado:
         messagebox.showwarning(
-            "Archivo vacío",
-            "El archivo no tiene filas de datos. La primera fila debe tener los "
-            "encabezados y las siguientes los registros."
+            "Archivo sin datos",
+            "No se encontraron filas con datos.\n\n"
+            "La primera fila debe tener los encabezados de la plantilla "
+            "(por ejemplo «Nombre» y «Grupo») y las siguientes los registros."
         )
         return None
-    encabezados = [normalizar_texto(str(c or "")).strip() for c in filas[0]]
-    resultado = []
-    for fila in filas[1:]:
-        if not any(c not in (None, "") for c in fila):
-            continue
-        registro = {}
-        for i, encabezado in enumerate(encabezados):
-            if not encabezado or i >= len(fila):
-                continue
-            valor = fila[i]
-            if valor is None:
-                texto = ""
-            elif isinstance(valor, date):
-                texto = valor.strftime("%d/%m/%Y")
-            elif isinstance(valor, hora_t):
-                texto = valor.strftime("%H:%M")
-            elif isinstance(valor, float) and valor.is_integer():
-                texto = str(int(valor))
-            else:
-                texto = str(valor).strip()
-            registro[encabezado] = texto
-        resultado.append(registro)
     return resultado
 
 
@@ -1352,110 +1449,396 @@ def _campo(registro, *nombres):
     return ""
 
 
-def importar_alumnos_excel():
-    ruta = filedialog.askopenfilename(
-        title="Selecciona el Excel con los alumnos",
-        filetypes=[("Libro de Excel", "*.xlsx *.xlsm"), ("Todos los archivos", "*.*")]
+def _clave(texto):
+    return re.sub(r"[^a-z0-9]", "", normalizar_texto(texto or ""))
+
+
+def _nombre_grupo(texto):
+    return " ".join((texto or "").split()).upper()
+
+
+def _resolver_grupo(texto):
+    nombre = _nombre_grupo(texto)
+    clave = _clave(nombre)
+    for existente in DATOS["grupos"]:
+        if _clave(existente) == clave:
+            return existente
+    return nombre
+
+
+def _grupo_desde_hoja(titulo):
+    clave = _clave(titulo)
+    if not clave or NOMBRES_HOJA_GENERICOS.fullmatch(clave):
+        return ""
+    return titulo
+
+
+def _normalizar_hora(texto):
+    texto = (texto or "").strip()
+    if not texto:
+        return ""
+    try:
+        numero = float(texto.replace(",", "."))
+        if 0 <= numero < 1:
+            minutos = round(numero * 24 * 60)
+            return f"{minutos // 60 % 24:02d}:{minutos % 60:02d}"
+        if numero.is_integer() and 0 <= numero <= 23:
+            return f"{int(numero):02d}:00"
+    except ValueError:
+        pass
+    limpio = texto.casefold().replace(" ", "")
+    coincidencia = re.fullmatch(
+        r"(\d{1,2})[:.](\d{2})(?::\d{2})?(a\.?m\.?|p\.?m\.?|hrs?\.?|h)?", limpio
     )
+    if not coincidencia:
+        return texto
+    horas = int(coincidencia.group(1))
+    minutos = int(coincidencia.group(2))
+    sufijo = coincidencia.group(3) or ""
+    if sufijo.startswith("p") and horas < 12:
+        horas += 12
+    if sufijo.startswith("a") and horas == 12:
+        horas = 0
+    if horas > 23 or minutos > 59:
+        return texto
+    return f"{horas:02d}:{minutos:02d}"
+
+
+def _hora_valida(texto):
+    try:
+        datetime.strptime(texto, "%H:%M")
+        return True
+    except ValueError:
+        return False
+
+
+def _normalizar_fecha(texto):
+    texto = (texto or "").strip()
+    if not texto:
+        return ""
+    for formato in ("%d/%m/%Y", "%d-%m-%Y", "%Y-%m-%d", "%d/%m/%y", "%d.%m.%Y"):
+        try:
+            return datetime.strptime(texto, formato).strftime("%d/%m/%Y")
+        except ValueError:
+            continue
+    return None
+
+
+def _telefono_valido(texto):
+    return len(re.sub(r"\D", "", texto)) >= 7
+
+
+class _Incidencias:
+
+    def __init__(self, limite=8):
+        self.limite = limite
+        self.lineas = []
+        self.total = 0
+
+    def anotar(self, texto):
+        self.total += 1
+        if len(self.lineas) < self.limite:
+            self.lineas.append(texto)
+
+    def texto(self):
+        if not self.total:
+            return []
+        lineas = ["", "Detalle:"] + ["•  " + t for t in self.lineas]
+        if self.total > len(self.lineas):
+            lineas.append(f"…y {self.total - len(self.lineas)} más.")
+        return lineas
+
+
+def _elegir_archivo_excel(titulo):
+    return filedialog.askopenfilename(
+        title=titulo,
+        filetypes=[
+            ("Excel o CSV", "*.xlsx *.xlsm *.csv"),
+            ("Libro de Excel", "*.xlsx *.xlsm"),
+            ("CSV", "*.csv"),
+            ("Todos los archivos", "*.*")
+        ]
+    )
+
+
+def importar_alumnos_excel():
+    ruta = _elegir_archivo_excel("Selecciona el Excel con los alumnos")
     if not ruta:
         return 0
     filas = _leer_filas_excel(ruta)
     if filas is None:
         return 0
-    agregados = duplicados = invalidos = 0
+
+    respaldo = copy.deepcopy(DATOS["grupos"])
+    historial_previo = len(DATOS["historial"])
+    ubicacion = {}
+    for grupo_existente, lista in DATOS["grupos"].items():
+        for alumno_existente in lista:
+            ubicacion.setdefault(
+                normalizar_texto(" ".join(alumno_existente.split())),
+                grupo_existente
+            )
+
+    problemas = _Incidencias()
+    agregados = duplicados = invalidos = conflictos = grupos_nuevos = 0
+
     for fila in filas:
-        nombre = _campo(fila, "nombre", "alumno", "nombre del alumno", "nombre completo")
-        if not nombre:
-            nombre = " ".join(filter(None, [
-                _campo(fila, "nombres", "nombre(s)"),
-                _campo(fila, "apellido paterno"),
-                _campo(fila, "apellido materno")
-            ]))
-        grupo = _campo(fila, "grupo", "grado", "grado y grupo").upper()
-        if not nombre or not grupo:
+        numero = fila.get("_fila", "?")
+        base = _campo(
+            fila, "nombre", "alumno", "nombre del alumno",
+            "nombre completo", "nombres", "nombre s"
+        )
+        apellidos = " ".join(filter(None, [
+            _campo(fila, "apellido paterno"), _campo(fila, "apellido materno")
+        ]))
+        if apellidos and normalizar_texto(apellidos) not in normalizar_texto(base):
+            nombre = " ".join(filter(None, [base, apellidos]))
+        else:
+            nombre = base
+
+        grupo_texto = _campo(fila, "grupo", "grado", "grado y grupo") or \
+            _grupo_desde_hoja(fila.get("_hoja", ""))
+
+        if not nombre or not grupo_texto:
             invalidos += 1
+            problemas.anotar(
+                f"Fila {numero}: falta "
+                f"{'el nombre' if not nombre else 'el grupo'}"
+            )
             continue
-        lista = DATOS["grupos"].setdefault(grupo, [])
-        if any(a.casefold() == nombre.casefold() for a in lista):
-            duplicados += 1
+
+        grupo = _resolver_grupo(grupo_texto)
+        if len(grupo) > 30:
+            invalidos += 1
+            problemas.anotar(f"Fila {numero}: el grupo «{grupo_texto}» no es válido")
             continue
-        lista.append(nombre)
+
+        clave_nombre = normalizar_texto(nombre)
+        destino = ubicacion.get(clave_nombre)
+        if destino is not None:
+            if _clave(destino) == _clave(grupo):
+                duplicados += 1
+            else:
+                conflictos += 1
+                problemas.anotar(
+                    f"Fila {numero}: {nombre} ya está registrado en el grupo {destino}"
+                )
+            continue
+
+        if grupo not in DATOS["grupos"]:
+            DATOS["grupos"][grupo] = []
+            grupos_nuevos += 1
+        DATOS["grupos"][grupo].append(nombre)
+        ubicacion[clave_nombre] = grupo
         agregados += 1
-    if agregados:
-        guardar_datos()
-    messagebox.showinfo(
-        "Carga masiva de alumnos",
-        f"Alumnos agregados: {agregados}\n"
-        f"Ya existían en el grupo: {duplicados}\n"
-        f"Filas sin nombre o sin grupo: {invalidos}\n\n"
+
+    if agregados or grupos_nuevos:
+        DATOS["historial"].append({
+            "fecha": hoy_texto(), "tipo": "Carga masiva",
+            "detalle": f"Carga masiva de alumnos · {agregados} agregados",
+            "grupo": "—", "quien": "Dirección"
+        })
+        if not guardar_datos():
+            DATOS["grupos"].clear()
+            DATOS["grupos"].update(respaldo)
+            del DATOS["historial"][historial_previo:]
+            return 0
+
+    resumen = [
+        f"Alumnos agregados: {agregados}",
+        f"Grupos nuevos creados: {grupos_nuevos}",
+        f"Ya existían en el grupo: {duplicados}",
+        f"Nombre repetido en otro grupo: {conflictos}",
+        f"Filas sin nombre o sin grupo: {invalidos}"
+    ] + problemas.texto() + [
+        "",
         "Columnas esperadas: Nombre y Grupo."
-    )
-    return agregados
+    ]
+    messagebox.showinfo("Carga masiva de alumnos", "\n".join(resumen))
+    return agregados + grupos_nuevos
 
 
 def importar_docentes_excel():
-    ruta = filedialog.askopenfilename(
-        title="Selecciona el Excel con los docentes",
-        filetypes=[("Libro de Excel", "*.xlsx *.xlsm"), ("Todos los archivos", "*.*")]
-    )
+    ruta = _elegir_archivo_excel("Selecciona el Excel con los docentes")
     if not ruta:
         return 0
     filas = _leer_filas_excel(ruta)
     if filas is None:
         return 0
+
     lista = DATOS["docentes"]
-    agregados = actualizados = invalidos = 0
+    respaldo_docentes = copy.deepcopy(lista)
+    respaldo_grupos = copy.deepcopy(DATOS["grupos"])
+    historial_previo = len(DATOS["historial"])
+
+    problemas = _Incidencias()
+    agregados = actualizados = invalidos = grupos_nuevos = 0
+    conflictos_grupo = conflictos_usuario = conflictos_numero = 0
+
     for fila in filas:
+        numero_fila = fila.get("_fila", "?")
         nombre = _campo(fila, "nombre", "docente", "maestro", "nombre completo")
         if not nombre:
             invalidos += 1
+            problemas.anotar(f"Fila {numero_fila}: falta el nombre")
             continue
-        grado = _campo(fila, "grupo", "grado", "grado y grupo").upper()
-        registro = {
-            "numero": _campo(fila, "numero de empleado", "numero", "no. de empleado"),
-            "nombre": nombre,
-            "puesto": _campo(fila, "puesto", "cargo") or "Docente de primaria",
-            "grado": grado or "—",
-            "entrada": _campo(fila, "entrada", "hora de entrada") or "—",
-            "salida": _campo(fila, "salida", "hora de salida") or "—",
-            "telefono": _campo(fila, "telefono", "celular") or "—",
-            "contacto_nombre": _campo(fila, "nombre del contacto") or "—",
-            "emergencia": _campo(fila, "telefono de emergencia", "emergencia") or "—",
-            "contacto": _campo(fila, "relacion del contacto", "relacion", "contacto") or "—",
-            "seguro": _campo(fila, "afiliacion medica", "seguro") or "—",
-            "ingreso": _campo(fila, "fecha de ingreso", "ingreso") or "—",
-            "usuario": _campo(fila, "usuario") or "—",
-            "estado": "En servicio"
-        }
+
         existente = next(
-            (d for d in lista if d.get("nombre", "").casefold() == nombre.casefold()),
+            (
+                d for d in lista
+                if normalizar_texto(str(d.get("nombre", "")))
+                == normalizar_texto(nombre)
+            ),
             None
         )
-        if existente:
-            existente.update({k: v for k, v in registro.items() if v and v != "—"})
+        otros = [d for d in lista if d is not existente]
+
+        grado = ""
+        grado_texto = _campo(fila, "grupo", "grado", "grado y grupo")
+        if grado_texto:
+            candidato = _resolver_grupo(grado_texto)
+            ocupado = next((d for d in otros if d.get("grado") == candidato), None)
+            if len(candidato) > 30:
+                invalidos += 1
+                problemas.anotar(f"Fila {numero_fila}: el grupo «{grado_texto}» no es válido")
+            elif ocupado is not None:
+                conflictos_grupo += 1
+                problemas.anotar(
+                    f"Fila {numero_fila}: el grupo {candidato} ya está asignado a "
+                    f"{ocupado.get('nombre', 'otro docente')}"
+                )
+            else:
+                if candidato not in DATOS["grupos"]:
+                    DATOS["grupos"][candidato] = []
+                    grupos_nuevos += 1
+                grado = candidato
+
+        usuario_cuenta = _campo(fila, "usuario")
+        if usuario_cuenta and any(
+            normalizar_texto(str(d.get("usuario", "")))
+            == normalizar_texto(usuario_cuenta)
+            for d in otros
+        ):
+            conflictos_usuario += 1
+            problemas.anotar(
+                f"Fila {numero_fila}: el usuario «{usuario_cuenta}» ya está enlazado a otro docente"
+            )
+            usuario_cuenta = ""
+
+        numero_empleado = _campo(
+            fila, "numero de empleado", "numero", "no de empleado",
+            "n empleado", "numero empleado"
+        )
+        if numero_empleado and numero_empleado in {
+            str(d.get("numero", "")) for d in otros
+        }:
+            conflictos_numero += 1
+            problemas.anotar(
+                f"Fila {numero_fila}: el número {numero_empleado} ya pertenece a otro docente"
+            )
+            numero_empleado = ""
+
+        entrada_h = _normalizar_hora(_campo(fila, "entrada", "hora de entrada"))
+        salida_h = _normalizar_hora(_campo(fila, "salida", "hora de salida"))
+        for etiqueta_h, valor_h in (("entrada", entrada_h), ("salida", salida_h)):
+            if valor_h and not _hora_valida(valor_h):
+                problemas.anotar(
+                    f"Fila {numero_fila}: hora de {etiqueta_h} no válida «{valor_h}»"
+                )
+                if etiqueta_h == "entrada":
+                    entrada_h = ""
+                else:
+                    salida_h = ""
+
+        telefono = _campo(fila, "telefono", "celular")
+        if telefono and not _telefono_valido(telefono):
+            problemas.anotar(f"Fila {numero_fila}: teléfono no válido «{telefono}»")
+            telefono = ""
+
+        tel_emergencia = _campo(fila, "telefono de emergencia", "emergencia")
+        if tel_emergencia and not _telefono_valido(tel_emergencia):
+            problemas.anotar(
+                f"Fila {numero_fila}: teléfono de emergencia no válido «{tel_emergencia}»"
+            )
+            tel_emergencia = ""
+
+        ingreso = _campo(fila, "fecha de ingreso", "ingreso")
+        if ingreso:
+            ingreso_normal = _normalizar_fecha(ingreso)
+            if ingreso_normal is None:
+                problemas.anotar(
+                    f"Fila {numero_fila}: fecha de ingreso no válida «{ingreso}»"
+                )
+                ingreso = ""
+            else:
+                ingreso = ingreso_normal
+
+        campos = {
+            "numero": numero_empleado,
+            "nombre": nombre,
+            "puesto": _campo(fila, "puesto", "cargo"),
+            "grado": grado,
+            "entrada": entrada_h,
+            "salida": salida_h,
+            "telefono": telefono,
+            "contacto_nombre": _campo(fila, "nombre del contacto"),
+            "emergencia": tel_emergencia,
+            "contacto": _campo(fila, "relacion del contacto", "relacion", "contacto"),
+            "seguro": _campo(fila, "afiliacion medica", "seguro"),
+            "ingreso": ingreso,
+            "usuario": usuario_cuenta
+        }
+
+        if existente is not None:
+            existente.update({k: v for k, v in campos.items() if v})
             actualizados += 1
-        else:
-            if not registro["numero"]:
-                n = len(lista) + 1
-                usados = {d.get("numero") for d in lista}
-                while f"EMP-{n:03d}" in usados:
-                    n += 1
-                registro["numero"] = f"EMP-{n:03d}"
-            lista.append(registro)
-            agregados += 1
-        if grado:
-            DATOS["grupos"].setdefault(grado, [])
-    if agregados or actualizados:
-        guardar_datos()
-    messagebox.showinfo(
-        "Carga masiva de docentes",
-        f"Docentes agregados: {agregados}\n"
-        f"Docentes actualizados: {actualizados}\n"
-        f"Filas sin nombre: {invalidos}\n\n"
-        "Tip: la columna «Usuario» enlaza al docente con su cuenta de "
-        "inicio de sesión y le asigna su grupo."
-    )
-    return agregados + actualizados
+            continue
+
+        if not campos["numero"]:
+            usados = {str(d.get("numero", "")) for d in lista}
+            n = len(lista) + 1
+            while f"EMP-{n:03d}" in usados:
+                n += 1
+            campos["numero"] = f"EMP-{n:03d}"
+
+        registro = {k: (v or "—") for k, v in campos.items()}
+        registro["puesto"] = campos["puesto"] or "Docente de primaria"
+        registro["estado"] = "En servicio"
+        lista.append(registro)
+        agregados += 1
+
+    if agregados or actualizados or grupos_nuevos:
+        DATOS["historial"].append({
+            "fecha": hoy_texto(), "tipo": "Carga masiva",
+            "detalle": (
+                f"Carga masiva de docentes · {agregados} agregados, "
+                f"{actualizados} actualizados"
+            ),
+            "grupo": "—", "quien": "Dirección"
+        })
+        if not guardar_datos():
+            lista[:] = respaldo_docentes
+            DATOS["grupos"].clear()
+            DATOS["grupos"].update(respaldo_grupos)
+            del DATOS["historial"][historial_previo:]
+            return 0
+
+    resumen = [
+        f"Docentes agregados: {agregados}",
+        f"Docentes actualizados: {actualizados}",
+        f"Grupos nuevos creados: {grupos_nuevos}",
+        f"Filas sin nombre o con datos no válidos: {invalidos}",
+        f"Grupos ya asignados a otro docente: {conflictos_grupo}",
+        f"Usuarios repetidos: {conflictos_usuario}",
+        f"Números de empleado repetidos: {conflictos_numero}"
+    ] + problemas.texto() + [
+        "",
+        "Tip: la columna «Usuario» enlaza al docente con su cuenta de inicio "
+        f"de sesión. Para entrar con la cuenta «{USUARIO_DOCENTE}», escribe "
+        f"{USUARIO_DOCENTE} en esa columna."
+    ]
+    messagebox.showinfo("Carga masiva de docentes", "\n".join(resumen))
+    return agregados + actualizados + grupos_nuevos
 
 
 MOTIVOS_CARTA = [
@@ -2452,16 +2835,6 @@ def abrir_panel_director(root):
             crear_dato(laboral, "Fecha de ingreso", perfil["ingreso"], 0, 1)
             crear_dato(laboral, "Hora de entrada", perfil["entrada"], 1, 0)
             crear_dato(laboral, "Hora de salida", perfil["salida"], 1, 1)
-
-            contacto = crear_seccion(
-                contenido, "Contacto y emergencia",
-                "Información para comunicación y situaciones de emergencia."
-            )
-
-            crear_dato(contacto, "Teléfono del docente", perfil["telefono"], 0, 0)
-            crear_dato(contacto, "Teléfono de emergencia", perfil["emergencia"], 0, 1)
-            crear_dato(contacto, "Relación del contacto", perfil["contacto"], 1, 0)
-            crear_dato(contacto, "Afiliación médica", perfil["seguro"], 1, 1)
 
             tk.Label(
                 contenido, text="CONTROL ESCOLAR",
@@ -3773,7 +4146,8 @@ def abrir_panel_director(root):
                 "Justificante": (DOC_VERDE_CLARO, DOC_VERDE),
                 "Incidencia": ("#FDE8E7", "#B42318"),
                 "Carta compromiso": ("#FFF3DF", "#C9822B"),
-                "Alerta": ("#FFE4E6", "#9F1239")
+                "Alerta": ("#FFE4E6", "#9F1239"),
+                "Carga masiva": ("#EDE9FE", "#6D28D9")
             }
 
             limpiar_body(f"Historial - {len(movimientos)} movimientos")
@@ -3879,7 +4253,8 @@ def abrir_panel_director(root):
             combo_tipo = ttk.Combobox(
                 interior, state="readonly", font=("Arial", 10),
                 values=["Todos", "Asistencia", "Justificante",
-                        "Incidencia", "Carta compromiso", "Alerta"]
+                        "Incidencia", "Carta compromiso", "Alerta",
+                        "Carga masiva"]
             )
             combo_tipo.grid(row=1, column=1, sticky="ew", padx=pad_filtro(1), ipady=5)
             combo_tipo.set("Todos")
@@ -5417,7 +5792,7 @@ def abrir_panel_maestro(panel, usuario):
             text="MENÚ PRINCIPAL",
             bg=MARINO,
             fg="#91A4BF",
-            fort=("Segoe UI", 8, "bold")
+            font=("Segoe UI", 8, "bold")
         ).pack(anchor="w", padx=22, pady=(0, 10))
 
         opciones = [
