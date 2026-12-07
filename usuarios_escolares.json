@@ -13,5 +13,11 @@
         "sal": "7cb004f02e4f8b8aef7d287b5c93103c",
         "hash": "5575316c772c264c62cac2f953bff6abff36246d36526edf50e716155c19fd8b",
         "rol": "Maestro"
+    },
+    "Sebastian": {
+        "sal": "2bcdeafab429ba49e0eec10e0eca2068",
+        "hash": "a72d4a81660bece848629601b6e6c3724a3a696f15a7d3f7734e0d0ad686236f",
+        "rol": "Maestro",
+        "nombre": "Sebastian"
     }
 }

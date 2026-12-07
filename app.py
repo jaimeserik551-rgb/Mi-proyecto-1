@@ -95,28 +95,36 @@ def verificar_contrasena(contrasena, datos):
 usuarios_guardados = cargar_usuarios()
 
 
+def _buscar_cuenta(usuario):
+    """Busca una cuenta sin distinguir mayúsculas y minúsculas."""
+    clave = (usuario or "").strip().casefold()
+    for nombre_guardado, datos in usuarios_guardados.items():
+        if str(nombre_guardado).casefold() == clave:
+            return nombre_guardado, datos
+    return None, None
+
+
 def registrar_usuario():
+    """
+    Configuración inicial: solo permite crear la primera cuenta del director.
+    Después de crearla, esta opción desaparece del inicio de sesión.
+    """
     usuario_escrito = entrada_usuario.get().strip()
     contrasena = entrada_contrasena.get()
 
-    if not usuario_escrito or not contrasena:
-        messagebox.showwarning(
-            "Datos incompletos",
-            "Escribe un usuario y una contraseña."
+    if _buscar_cuenta(USUARIO_DIRECTOR)[0]:
+        messagebox.showerror(
+            "Registro cerrado",
+            "La cuenta de dirección ya existe. Solo el director puede crear docentes."
         )
         return
 
-    cuenta = CUENTAS_PERMITIDAS.get(usuario_escrito.casefold())
-    if cuenta is None:
+    if usuario_escrito.casefold() != USUARIO_DIRECTOR.casefold():
         messagebox.showwarning(
             "Usuario no válido",
-            f"El usuario debe ser exactamente:\n\n"
-            f"•  {USUARIO_DIRECTOR}  (panel de dirección)\n"
-            f"•  {USUARIO_DOCENTE}  (panel docente)"
+            f"Para la configuración inicial escribe «{USUARIO_DIRECTOR}»."
         )
         return
-
-    usuario, rol = cuenta
 
     if len(contrasena) < 8:
         messagebox.showwarning(
@@ -125,31 +133,25 @@ def registrar_usuario():
         )
         return
 
-    if usuario in usuarios_guardados:
-        messagebox.showerror(
-            "Cuenta existente",
-            f"La cuenta «{usuario}» ya está registrada."
-        )
-        return
-
     sal, hash_contra = crear_hash(contrasena)
-
-    usuarios_guardados[usuario] = {
+    usuarios_guardados[USUARIO_DIRECTOR] = {
         "sal": sal,
         "hash": hash_contra,
-        "rol": rol
+        "rol": "Director"
     }
 
     if guardar_usuarios():
         messagebox.showinfo(
             "Cuenta creada",
-            f"La cuenta de {rol.lower()} se registró correctamente.\n"
-            "Ya puedes iniciar sesión."
+            "La cuenta de dirección quedó configurada. Ya puedes iniciar sesión."
         )
+        entrada_usuario.delete(0, tk.END)
+        entrada_usuario.insert(0, USUARIO_DIRECTOR)
         entrada_contrasena.delete(0, tk.END)
-        entrada_usuario.focus_set()
+        if "boton_crear" in globals():
+            boton_crear.destroy()
     else:
-        usuarios_guardados.pop(usuario, None)
+        usuarios_guardados.pop(USUARIO_DIRECTOR, None)
 
 
 def entrar():
@@ -163,25 +165,31 @@ def entrar():
         )
         return
 
-    cuenta = CUENTAS_PERMITIDAS.get(usuario_escrito.casefold())
-    if cuenta is None:
+    # La cuenta genérica anterior ya no debe permitir el acceso.
+    if usuario_escrito.casefold() == USUARIO_DOCENTE.casefold():
         messagebox.showerror(
-            "Usuario no válido",
-            f"El usuario debe ser «{USUARIO_DIRECTOR}» o «{USUARIO_DOCENTE}»."
+            "Cuenta deshabilitada",
+            "La cuenta genérica «Docente» ya no está permitida. "
+            "Solicita al director tu usuario personal."
         )
         return
 
-    usuario, rol = cuenta
-
-    if usuario not in usuarios_guardados:
+    usuario, datos = _buscar_cuenta(usuario_escrito)
+    if not usuario or not isinstance(datos, dict):
         messagebox.showerror(
             "Cuenta no encontrada",
-            f"Primero debes crear la cuenta «{usuario}» con el botón "
-            "«Crear cuenta»."
+            "No existe una cuenta con ese usuario. "
+            "Solicita al director que te proporcione una."
         )
         return
 
-    datos = usuarios_guardados[usuario]
+    rol = datos.get("rol")
+    if rol not in ("Director", "Maestro"):
+        messagebox.showerror(
+            "Acceso denegado",
+            "La cuenta no tiene un rol válido."
+        )
+        return
 
     if not verificar_contrasena(contrasena, datos):
         messagebox.showerror(
@@ -189,10 +197,6 @@ def entrar():
             "La contraseña es incorrecta."
         )
         return
-
-    if datos.get("rol") != rol:
-        datos["rol"] = rol
-        guardar_usuarios()
 
     ventana.withdraw()
     abrir_panel(usuario, rol)
@@ -2978,9 +2982,16 @@ def abrir_panel_director(root):
                 laboral_sec, "Hora de salida (HH:MM)", 1, 1, valor("salida")
             )
             e_usuario = campo_texto(
-                laboral_sec, "Usuario de inicio de sesión (opcional)", 2, 0,
+                laboral_sec, "Usuario de inicio de sesión *", 2, 0,
                 valor("usuario")
             )
+            e_contrasena = campo_texto(
+                laboral_sec,
+                "Contraseña de acceso *" if not editando
+                else "Nueva contraseña (vacío = conservar la actual)",
+                2, 1
+            )
+            e_contrasena.config(show="*")
 
             contacto_sec = crear_seccion(
                 contenido, "Contacto y emergencia",
@@ -3026,10 +3037,17 @@ def abrir_panel_director(root):
                 telefono = limpio(e_telefono)
                 tel_emerg = limpio(e_tel_emerg)
                 usuario_cuenta = limpio(e_usuario)
+                contrasena_cuenta = e_contrasena.get()
                 grupo_sel = c_grupo.get()
                 grado = "—" if grupo_sel in ("", SIN_GRUPO) else grupo_sel
 
                 otros = [d for d in DOCENTES if d is not docente]
+                usuario_anterior = (
+                    str(docente.get("usuario", "")).strip()
+                    if editando else ""
+                )
+                if usuario_anterior == "—":
+                    usuario_anterior = ""
 
                 if not nombre:
                     messagebox.showwarning(
@@ -3085,13 +3103,67 @@ def abrir_panel_director(root):
                         n += 1
                     numero = f"EMP-{n:03d}"
 
-                if usuario_cuenta and any(
+                if not usuario_cuenta:
+                    messagebox.showwarning(
+                        "Usuario obligatorio",
+                        "Asigna un usuario para que el docente pueda iniciar sesión."
+                    )
+                    return
+
+                if usuario_cuenta.casefold() in (
+                    USUARIO_DIRECTOR.casefold(), USUARIO_DOCENTE.casefold()
+                ):
+                    messagebox.showwarning(
+                        "Usuario reservado",
+                        "Ese usuario está reservado. Escribe otro usuario."
+                    )
+                    return
+
+                if any(
                     str(d.get("usuario", "")).casefold() == usuario_cuenta.casefold()
                     for d in otros
                 ):
                     messagebox.showwarning(
                         "Usuario repetido",
                         "Ese usuario ya está enlazado a otro docente."
+                    )
+                    return
+
+                cuenta_anterior, datos_cuenta_anterior = (
+                    _buscar_cuenta(usuario_anterior) if usuario_anterior else (None, None)
+                )
+                cuenta_existente, datos_cuenta_existente = _buscar_cuenta(usuario_cuenta)
+
+                misma_cuenta = bool(
+                    cuenta_anterior and cuenta_existente
+                    and cuenta_anterior == cuenta_existente
+                )
+                if cuenta_existente and not misma_cuenta:
+                    messagebox.showwarning(
+                        "Usuario ocupado",
+                        "Ese nombre de usuario ya pertenece a otra cuenta."
+                    )
+                    return
+
+                if not editando and len(contrasena_cuenta) < 8:
+                    messagebox.showwarning(
+                        "Contraseña obligatoria",
+                        "La contraseña debe tener al menos 8 caracteres."
+                    )
+                    return
+
+                if editando and not cuenta_anterior and len(contrasena_cuenta) < 8:
+                    messagebox.showwarning(
+                        "Contraseña obligatoria",
+                        "Este docente todavía no tiene una cuenta. "
+                        "Escribe una contraseña de al menos 8 caracteres."
+                    )
+                    return
+
+                if contrasena_cuenta and len(contrasena_cuenta) < 8:
+                    messagebox.showwarning(
+                        "Contraseña corta",
+                        "La contraseña debe tener al menos 8 caracteres."
                     )
                     return
 
@@ -3125,43 +3197,71 @@ def abrir_panel_director(root):
                     "estado": c_estado.get() or "En servicio"
                 }
 
+                respaldo_usuarios = copy.deepcopy(usuarios_guardados)
+                historial_previo = len(DATOS["historial"])
+                respaldo_docente = dict(docente) if editando else None
+
+                # Crear o actualizar la cuenta vinculada al docente.
+                if misma_cuenta:
+                    datos_cuenta = dict(datos_cuenta_anterior)
+                    usuarios_guardados.pop(cuenta_anterior, None)
+                elif cuenta_anterior and cuenta_anterior in usuarios_guardados:
+                    datos_cuenta = dict(datos_cuenta_anterior)
+                    usuarios_guardados.pop(cuenta_anterior, None)
+                else:
+                    datos_cuenta = {}
+
+                if contrasena_cuenta:
+                    sal, hash_contra = crear_hash(contrasena_cuenta)
+                    datos_cuenta["sal"] = sal
+                    datos_cuenta["hash"] = hash_contra
+
+                datos_cuenta["rol"] = "Maestro"
+                datos_cuenta["nombre"] = nombre
+                usuarios_guardados[usuario_cuenta] = datos_cuenta
+
                 if editando:
-                    respaldo = dict(docente)
                     docente.update(registro)
                     DATOS["historial"].append({
                         "fecha": hoy_texto(), "tipo": "Docente",
                         "detalle": f"Docente editado · {nombre}",
                         "grupo": grado, "quien": "Dirección"
                     })
-                    if not guardar_datos():
+                else:
+                    DOCENTES.append(registro)
+                    DATOS["historial"].append({
+                        "fecha": hoy_texto(), "tipo": "Docente",
+                        "detalle": f"Docente agregado · {nombre}",
+                        "grupo": grado, "quien": "Dirección"
+                    })
+
+                if not guardar_usuarios() or not guardar_datos():
+                    usuarios_guardados.clear()
+                    usuarios_guardados.update(respaldo_usuarios)
+                    guardar_usuarios()
+
+                    if editando:
                         docente.clear()
-                        docente.update(respaldo)
-                        DATOS["historial"].pop()
-                        return
+                        docente.update(respaldo_docente)
+                    elif registro in DOCENTES:
+                        DOCENTES.remove(registro)
+
+                    del DATOS["historial"][historial_previo:]
+                    guardar_datos()
+                    return
+
+                if editando:
                     messagebox.showinfo(
                         "Docente actualizado",
-                        f"Los datos de {nombre} se actualizaron correctamente."
+                        f"Los datos de {nombre} y su cuenta se actualizaron correctamente."
                     )
                     mostrar_perfil_docente(docente)
-                    return
-
-                DOCENTES.append(registro)
-                DATOS["historial"].append({
-                    "fecha": hoy_texto(), "tipo": "Docente",
-                    "detalle": f"Docente agregado · {nombre}",
-                    "grupo": grado, "quien": "Dirección"
-                })
-
-                if not guardar_datos():
-                    DOCENTES.remove(registro)
-                    DATOS["historial"].pop()
-                    return
-
-                messagebox.showinfo(
-                    "Docente agregado",
-                    f"{nombre} se registró correctamente."
-                )
-                mostrar_perfil_docente(registro)
+                else:
+                    messagebox.showinfo(
+                        "Docente agregado",
+                        f"{nombre} se registró correctamente y ya tiene una cuenta de acceso."
+                    )
+                    mostrar_perfil_docente(registro)
 
             acciones_form = tk.Frame(contenido, bg=DOC_FONDO)
             acciones_form.pack(fill="x", padx=18, pady=(0, 15))
@@ -4587,8 +4687,8 @@ def abrir_panel_maestro(panel, usuario):
     CAMPO = "#F8FAFC"
     VERDE1 = "#1EFF00"
 
-    NOMBRE_MAESTRO = usuario if usuario else "Docente"
     REGISTRO_DOCENTE = buscar_docente(usuario) or {}
+    NOMBRE_MAESTRO = REGISTRO_DOCENTE.get("nombre") or usuario or "Docente"
     GRUPO_MAESTRO = REGISTRO_DOCENTE.get("grado") or "Sin asignar"
     if GRUPO_MAESTRO == "—":
         GRUPO_MAESTRO = "Sin asignar"
@@ -6272,17 +6372,19 @@ boton_entrar = tk.Button(
 boton_entrar.pack(fill="x", pady=(10, 18))
 registrar_login(boton_entrar, 11, True, pady_int=12, sep=(10, 18))
 
-separador_login = tk.Frame(formulario, bg=BORDE, height=1)
-separador_login.pack(fill="x", pady=(0, 17))
+if not _buscar_cuenta(USUARIO_DIRECTOR)[0]:
+    separador_login = tk.Frame(formulario, bg=BORDE, height=1)
+    separador_login.pack(fill="x", pady=(0, 17))
 
-boton_crear = tk.Button(
-    formulario, text="Crear cuenta", command=registrar_usuario,
-    font=("Arial", 10, "bold"), bg=BOTON_SECUNDARIO, fg=SUAVE,
-    activebackground="#2a3b70", activeforeground=BLANCO,
-    relief="flat", cursor="hand2", pady=11
-)
-boton_crear.pack(fill="x")
-registrar_login(boton_crear, 10, True, pady_int=11)
+    boton_crear = tk.Button(
+        formulario, text="Configurar cuenta de dirección",
+        command=registrar_usuario,
+        font=("Arial", 10, "bold"), bg=BOTON_SECUNDARIO, fg=SUAVE,
+        activebackground="#2a3b70", activeforeground=BLANCO,
+        relief="flat", cursor="hand2", pady=11
+    )
+    boton_crear.pack(fill="x")
+    registrar_login(boton_crear, 10, True, pady_int=11)
 
 ventana.bind("<Configure>", ajustar_login, add="+")
 ventana.after(100, ajustar_login)

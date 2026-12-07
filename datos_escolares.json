@@ -1,5 +1,7 @@
 {
-    "grupos": {},
+    "grupos": {
+        "1A": []
+    },
     "docentes": [
         {
             "numero": "123456789",
@@ -16,6 +18,22 @@
             "ingreso": "03/12/2026",
             "usuario": "Docente",
             "estado": "En servicio"
+        },
+        {
+            "numero": "EMP-002",
+            "nombre": "Sebastian",
+            "puesto": "Docente de primaria",
+            "grado": "—",
+            "entrada": "7:00",
+            "salida": "1:00",
+            "telefono": "123456789",
+            "contacto_nombre": "Elizabeth",
+            "emergencia": "1012313113",
+            "contacto": "Mama",
+            "seguro": "Esta bien",
+            "ingreso": "06/12/2026",
+            "usuario": "Sebastian",
+            "estado": "En servicio"
         }
     ],
     "asistencias": {},
@@ -27,6 +45,13 @@
             "fecha": "03/12/2026",
             "tipo": "Docente",
             "detalle": "Docente agregado · Mariana",
+            "grupo": "—",
+            "quien": "Dirección"
+        },
+        {
+            "fecha": "06/12/2026",
+            "tipo": "Docente",
+            "detalle": "Docente agregado · Sebastian",
             "grupo": "—",
             "quien": "Dirección"
         }
