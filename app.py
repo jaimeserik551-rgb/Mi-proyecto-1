@@ -6372,6 +6372,7 @@ boton_entrar = tk.Button(
 boton_entrar.pack(fill="x", pady=(10, 18))
 registrar_login(boton_entrar, 11, True, pady_int=12, sep=(10, 18))
 
+# Solo aparece durante la primera configuración, si aún no existe Director.
 if not _buscar_cuenta(USUARIO_DIRECTOR)[0]:
     separador_login = tk.Frame(formulario, bg=BORDE, height=1)
     separador_login.pack(fill="x", pady=(0, 17))

@@ -9,10 +9,17 @@
         "hash": "7d2d5fb47c67cfad6e3d9b01830e44811b2d2a77e007bb26063885e6c9da26e2",
         "rol": "Director"
     },
-    "Docente": {
-        "sal": "7cb004f02e4f8b8aef7d287b5c93103c",
-        "hash": "5575316c772c264c62cac2f953bff6abff36246d36526edf50e716155c19fd8b",
-        "rol": "Maestro"
+    "Rodrigo": {
+        "sal": "058a8d150fc76bba59c235ffab2fbe36",
+        "hash": "5c5aec8d2822c2e0445e82a97269c2f12c35736a66e2a06fdd1ad2cdace1917a",
+        "rol": "Maestro",
+        "nombre": "Rodrigo"
+    },
+    "Mariana": {
+        "sal": "f2c0618434fc06b3a129497f95101948",
+        "hash": "b1ef4e8e0886c2e851abb29ca78dc4c6f88538213cbedca7000a191625cdb27a",
+        "rol": "Maestro",
+        "nombre": "Mariana"
     },
     "Sebastian": {
         "sal": "2bcdeafab429ba49e0eec10e0eca2068",

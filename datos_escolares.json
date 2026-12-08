@@ -1,13 +1,26 @@
 {
     "grupos": {
-        "1A": []
+        "1A": [
+            "Valeria Hernández",
+            "Diego Martínez",
+            "Camila Rodríguez",
+            "Santiago López",
+            "Renata García",
+            "Mateo Sánchez",
+            "Ximena Flores",
+            "Sebastián Cruz",
+            "Daniela Torres",
+            "Emiliano Ramírez"
+        ],
+        "2A": [],
+        "3A": []
     },
     "docentes": [
         {
             "numero": "123456789",
             "nombre": "Mariana",
             "puesto": "Docente de primaria",
-            "grado": "—",
+            "grado": "2A",
             "entrada": "7:00",
             "salida": "1:00",
             "telefono": "12345678",
@@ -16,14 +29,14 @@
             "contacto": "jaja",
             "seguro": "nose",
             "ingreso": "03/12/2026",
-            "usuario": "Docente",
+            "usuario": "Mariana",
             "estado": "En servicio"
         },
         {
             "numero": "EMP-002",
             "nombre": "Sebastian",
             "puesto": "Docente de primaria",
-            "grado": "—",
+            "grado": "1A",
             "entrada": "7:00",
             "salida": "1:00",
             "telefono": "123456789",
@@ -34,9 +47,38 @@
             "ingreso": "06/12/2026",
             "usuario": "Sebastian",
             "estado": "En servicio"
+        },
+        {
+            "numero": "987654312",
+            "nombre": "Rodrigo",
+            "puesto": "Docente de primaria",
+            "grado": "3A",
+            "entrada": "7:00",
+            "salida": "1:00",
+            "telefono": "654546654",
+            "contacto_nombre": "Mama",
+            "emergencia": "654465454",
+            "contacto": "mama",
+            "seguro": "IMMS",
+            "ingreso": "08/12/2026",
+            "usuario": "Rodrigo",
+            "estado": "En servicio"
         }
     ],
-    "asistencias": {},
+    "asistencias": {
+        "08/12/2026": {
+            "Camila Rodríguez": "Asistió",
+            "Diego Martínez": "Retardo",
+            "Daniela Torres": "Retardo",
+            "Emiliano Ramírez": "Retardo",
+            "Mateo Sánchez": "Faltó",
+            "Renata García": "Faltó",
+            "Santiago López": "Asistió",
+            "Sebastián Cruz": "Asistió",
+            "Valeria Hernández": "Asistió",
+            "Ximena Flores": "Asistió"
+        }
+    },
     "justificantes": [],
     "incidencias": [],
     "cartas": [],
@@ -53,6 +95,48 @@
             "tipo": "Docente",
             "detalle": "Docente agregado · Sebastian",
             "grupo": "—",
+            "quien": "Dirección"
+        },
+        {
+            "fecha": "08/12/2026",
+            "tipo": "Docente",
+            "detalle": "Docente agregado · Rodrigo",
+            "grupo": "—",
+            "quien": "Dirección"
+        },
+        {
+            "fecha": "08/12/2026",
+            "tipo": "Docente",
+            "detalle": "Docente editado · Rodrigo",
+            "grupo": "3A",
+            "quien": "Dirección"
+        },
+        {
+            "fecha": "08/12/2026",
+            "tipo": "Carga masiva",
+            "detalle": "Carga masiva de alumnos · 10 agregados",
+            "grupo": "—",
+            "quien": "Dirección"
+        },
+        {
+            "fecha": "08/12/2026",
+            "tipo": "Asistencia",
+            "detalle": "Asistencia de Sin asignar registrada",
+            "grupo": "Sin asignar",
+            "quien": "Sebastian"
+        },
+        {
+            "fecha": "08/12/2026",
+            "tipo": "Docente",
+            "detalle": "Docente editado · Mariana",
+            "grupo": "2A",
+            "quien": "Dirección"
+        },
+        {
+            "fecha": "08/12/2026",
+            "tipo": "Docente",
+            "detalle": "Docente editado · Sebastian",
+            "grupo": "1A",
             "quien": "Dirección"
         }
     ],
