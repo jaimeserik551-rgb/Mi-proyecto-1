@@ -6040,6 +6040,15 @@ def mostrar_codigo():
         entrada_codigo.delete(0, tk.END)
 
 
+AZUL_OSCURO = "#0f172a"
+TARJETA = "#1a224a"
+AZUL = "#00c2ff"
+BLANCO = "#ffffff"
+SUAVE = "#a3b3d6"
+CAMPO = "#232e5c"
+BOTON_SECUNDARIO = "#203060"
+BORDE = "#35416e"
+
 ventana = tk.Tk()
 ventana.title("Sistema de control escolar")
 ventana.geometry("1100x700")
@@ -6072,8 +6081,8 @@ espacio_imagen.pack(
     pady=(28, 20)
 )
 
-ruta_logo_cecytem = Path(__file__).resolve().with_name("cecytem.png")
-imagen_plantel_original = Image.open(ruta_logo_cecytem).convert("RGBA")
+ruta_cecytem = Path(__file__).resolve().with_name("cecytem.png")
+imagen_plantel_original = Image.open(ruta_cecytem).convert("RGBA")
 etiqueta_imagen_plantel = tk.Label(
     espacio_imagen,
     bg=AZUL_OSCURO,
@@ -6290,7 +6299,6 @@ boton_entrar = tk.Button(
 boton_entrar.pack(fill="x", pady=(10, 18))
 registrar_login(boton_entrar, 11, True, pady_int=12, sep=(10, 18))
 
-# Solo aparece durante la primera configuración, si aún no existe Director.
 if not _buscar_cuenta(USUARIO_DIRECTOR)[0]:
     separador_login = tk.Frame(formulario, bg=BORDE, height=1)
     separador_login.pack(fill="x", pady=(0, 17))
