@@ -3817,159 +3817,54 @@ def abrir_panel_director(root):
             tk.Label(
                 cont, text="GESTIÓN ESCOLAR  /  ORGANIZACIÓN",
                 bg=DOC_FONDO, fg=DOC_AZUL,
-                font=("Arial", 8, "bold")
+                font=("Segoe UI", 8, "bold")
             ).pack(anchor="w", padx=22, pady=(19, 5))
 
             tk.Label(
                 cont, text="Administrar grupos",
                 bg=DOC_FONDO, fg=DOC_TEXTO,
-                font=("Arial", 21, "bold")
+                font=("Segoe UI", 21, "bold")
             ).pack(anchor="w", padx=22)
 
             tk.Label(
                 cont,
-                text="Crea grupos escolares y administra la lista de alumnos.",
-                bg=DOC_FONDO, fg=DOC_GRIS, font=("Arial", 10),
-                wraplength=650, justify="left"
+                text="Organiza los grupos y administra sus alumnos desde esta sección.",
+                bg=DOC_FONDO, fg=DOC_GRIS, font=("Segoe UI", 10),
+                wraplength=700, justify="left"
             ).pack(anchor="w", padx=22, pady=(4, 15))
 
-            principal = tk.Frame(cont, bg=DOC_FONDO)
-            principal.pack(fill="both", expand=True, padx=18, pady=(0, 15))
-            principal.grid_columnconfigure(0, weight=1, minsize=190)
-            principal.grid_columnconfigure(1, weight=2, minsize=260)
-
-            panel_grupos = tk.Frame(
-                principal, bg=DOC_BLANCO,
+            tarjeta = tk.Frame(
+                cont, bg=DOC_BLANCO,
                 highlightbackground=DOC_BORDE, highlightthickness=1
             )
-            panel_grupos.grid(row=0, column=0, sticky="nsew", padx=(0, 8))
+            tarjeta.pack(fill="both", expand=True, padx=18, pady=(0, 18))
+
+            barra_grupos = tk.Frame(tarjeta, bg=DOC_BLANCO)
+            barra_grupos.pack(fill="x", padx=18, pady=(16, 12))
 
             tk.Label(
-                panel_grupos, text="Grupos registrados",
+                barra_grupos, text="Grupo",
                 bg=DOC_BLANCO, fg=DOC_TEXTO,
-                font=("Arial", 12, "bold")
-            ).pack(anchor="w", padx=14, pady=(15, 4))
+                font=("Segoe UI", 10, "bold")
+            ).pack(side="left", padx=(0, 8))
 
-            tk.Label(
-                panel_grupos,
-                text="Selecciona un grupo para ver sus alumnos.",
-                bg=DOC_BLANCO, fg=DOC_GRIS, font=("Arial", 9),
-                wraplength=210, justify="left"
-            ).pack(anchor="w", padx=14, pady=(0, 10))
-
-            marco_lista = tk.Frame(panel_grupos, bg=DOC_BLANCO)
-            marco_lista.pack(fill="both", expand=True, padx=12, pady=(0, 12))
-
-            lista_grupos = tk.Listbox(
-                marco_lista, font=("Arial", 10), bg="#F8FAFC",
-                fg=DOC_TEXTO, selectbackground=DOC_AZUL,
-                selectforeground=DOC_BLANCO, relief="flat",
-                highlightthickness=1, highlightbackground=DOC_BORDE,
-                activestyle="none", height=9, exportselection=False
+            grupo_var = tk.StringVar()
+            selector_grupo = ttk.Combobox(
+                barra_grupos, textvariable=grupo_var,
+                state="readonly", font=("Segoe UI", 10), width=18
             )
-            barra_lista = ttk.Scrollbar(
-                marco_lista, orient="vertical", command=lista_grupos.yview
-            )
-            lista_grupos.configure(yscrollcommand=barra_lista.set)
-            lista_grupos.pack(side="left", fill="both", expand=True)
-            barra_lista.pack(side="right", fill="y")
-
-            tk.Label(
-                panel_grupos, text="Nombre del grupo",
-                bg=DOC_BLANCO, fg=DOC_GRIS, font=("Arial", 8, "bold")
-            ).pack(anchor="w", padx=12, pady=(2, 4))
+            selector_grupo.pack(side="left", padx=(0, 14), ipady=3)
 
             entrada_grupo = tk.Entry(
-                panel_grupos, font=("Arial", 10), bg="#F8FAFC",
+                barra_grupos, font=("Segoe UI", 10), bg="#F8FAFC",
                 fg=DOC_TEXTO, relief="flat", highlightthickness=1,
                 highlightbackground=DOC_BORDE, highlightcolor=DOC_AZUL
             )
-            entrada_grupo.pack(fill="x", padx=12, pady=(0, 10), ipady=7)
-
-            panel_alumnos = tk.Frame(
-                principal, bg=DOC_BLANCO,
-                highlightbackground=DOC_BORDE, highlightthickness=1
-            )
-            panel_alumnos.grid(row=0, column=1, sticky="nsew", padx=(8, 0))
-
-            tk.Label(
-                panel_alumnos, text="Alumnos del grupo",
-                bg=DOC_BLANCO, fg=DOC_TEXTO,
-                font=("Arial", 12, "bold")
-            ).pack(anchor="w", padx=15, pady=(15, 4))
-
-            etiqueta_grupo = tk.Label(
-                panel_alumnos, text="Selecciona un grupo",
-                bg=DOC_AZUL_CLARO, fg=DOC_AZUL_OSCURO,
-                font=("Arial", 9, "bold"), padx=10, pady=7
-            )
-            etiqueta_grupo.pack(anchor="w", padx=15, pady=(4, 10))
-
-            tk.Label(
-                panel_alumnos, text="Buscar alumno por nombre",
-                bg=DOC_BLANCO, fg=DOC_GRIS, font=("Arial", 8, "bold")
-            ).pack(anchor="w", padx=15, pady=(0, 4))
-
-            buscar_var = tk.StringVar()
-
-            entrada_busqueda = tk.Entry(
-                panel_alumnos, textvariable=buscar_var, font=("Arial", 10),
-                bg="#F8FAFC", fg=DOC_TEXTO, relief="flat",
-                highlightthickness=1, highlightbackground=DOC_BORDE,
-                highlightcolor=DOC_AZUL
-            )
-            entrada_busqueda.pack(fill="x", padx=15, pady=(0, 10), ipady=8)
-
-            marco_tabla = tk.Frame(panel_alumnos, bg=DOC_BLANCO)
-            marco_tabla.pack(fill="both", expand=True, padx=12)
-
-            tabla_alumnos = ttk.Treeview(
-                marco_tabla, columns=("numero", "nombre"),
-                show="headings", height=9, selectmode="browse"
-            )
-            tabla_alumnos.heading("numero", text="N.º")
-            tabla_alumnos.heading("nombre", text="Nombre del alumno")
-            tabla_alumnos.column(
-                "numero", width=45, minwidth=40,
-                anchor="center", stretch=False
-            )
-            tabla_alumnos.column(
-                "nombre", width=230, minwidth=120,
-                anchor="w", stretch=True
-            )
-
-            barra_tabla = ttk.Scrollbar(
-                marco_tabla, orient="vertical", command=tabla_alumnos.yview
-            )
-            tabla_alumnos.configure(yscrollcommand=barra_tabla.set)
-            tabla_alumnos.pack(side="left", fill="both", expand=True)
-            barra_tabla.pack(side="right", fill="y")
-
-            etiqueta_total = tk.Label(
-                panel_alumnos, text="Total de alumnos: 0",
-                bg=DOC_BLANCO, fg=DOC_GRIS, font=("Arial", 9, "bold")
-            )
-            etiqueta_total.pack(anchor="w", padx=15, pady=10)
-
-            tk.Frame(panel_alumnos, bg=DOC_BORDE, height=1).pack(
-                fill="x", padx=12
-            )
-
-            tk.Label(
-                panel_alumnos, text="Nombre del alumno",
-                bg=DOC_BLANCO, fg=DOC_GRIS, font=("Arial", 8, "bold")
-            ).pack(anchor="w", padx=15, pady=(12, 4))
-
-            entrada_alumno = tk.Entry(
-                panel_alumnos, font=("Arial", 10), bg="#F8FAFC",
-                fg=DOC_TEXTO, relief="flat", highlightthickness=1,
-                highlightbackground=DOC_BORDE, highlightcolor=DOC_AZUL
-            )
-            entrada_alumno.pack(fill="x", padx=15, pady=(0, 12), ipady=8)
+            entrada_grupo.pack(side="left", fill="x", expand=True, padx=(0, 8), ipady=7)
 
             def grupo_seleccionado():
-                seleccion = lista_grupos.curselection()
-                return lista_grupos.get(seleccion[0]) if seleccion else None
+                nombre = grupo_var.get().strip()
+                return nombre if nombre in GRUPOS_ALUMNOS else None
 
             def nombre_seleccionado():
                 seleccion = tabla_alumnos.selection()
@@ -3980,74 +3875,55 @@ def abrir_panel_director(root):
             def actualizar_tabla():
                 grupo = grupo_seleccionado()
                 busqueda = normalizar_texto(buscar_var.get().strip())
-
                 for elemento in tabla_alumnos.get_children():
                     tabla_alumnos.delete(elemento)
 
-                if grupo is None or grupo not in GRUPOS_ALUMNOS:
+                if grupo is None:
                     etiqueta_grupo.config(text="Selecciona un grupo")
                     etiqueta_total.config(text="Total de alumnos: 0")
                     return
 
-                etiqueta_grupo.config(text="Grupo: " + grupo)
-
+                etiqueta_grupo.config(text=f"Grupo: {grupo}")
                 filtrados = [
                     nombre for nombre in GRUPOS_ALUMNOS[grupo]
                     if busqueda in normalizar_texto(nombre)
                 ]
-
                 for numero, nombre in enumerate(filtrados, start=1):
                     tabla_alumnos.insert("", "end", values=(numero, nombre))
 
                 if busqueda:
                     etiqueta_total.config(
-                        text=f"Alumnos encontrados: {len(filtrados)} de "
-                             f"{len(GRUPOS_ALUMNOS[grupo])}"
+                        text=f"Alumnos encontrados: {len(filtrados)} de {len(GRUPOS_ALUMNOS[grupo])}"
                     )
                 else:
-                    etiqueta_total.config(
-                        text=f"Total de alumnos: {len(GRUPOS_ALUMNOS[grupo])}"
-                    )
-
-            def actualizar_lista(seleccionar=None):
-                lista_grupos.delete(0, "end")
-                nombres = sorted(GRUPOS_ALUMNOS.keys())
-
-                for nombre in nombres:
-                    lista_grupos.insert("end", nombre)
-
-                if seleccionar in nombres:
-                    indice = nombres.index(seleccionar)
-                elif nombres:
-                    indice = 0
-                else:
-                    actualizar_tabla()
-                    return
-
-                lista_grupos.selection_set(indice)
-                lista_grupos.activate(indice)
-                lista_grupos.see(indice)
-                actualizar_tabla()
+                    etiqueta_total.config(text=f"Total de alumnos: {len(GRUPOS_ALUMNOS[grupo])}")
 
             def seleccionar_grupo(event=None):
                 buscar_var.set("")
-                actualizar_tabla()
                 entrada_alumno.delete(0, "end")
+                actualizar_tabla()
 
-            lista_grupos.bind("<<ListboxSelect>>", seleccionar_grupo)
-            buscar_var.trace_add("write", lambda *args: actualizar_tabla())
+            def actualizar_lista(seleccionar=None):
+                nombres = sorted(GRUPOS_ALUMNOS.keys())
+                selector_grupo["values"] = nombres
+                if seleccionar in nombres:
+                    grupo_var.set(seleccionar)
+                elif grupo_var.get() in nombres:
+                    grupo_var.set(grupo_var.get())
+                elif nombres:
+                    grupo_var.set(nombres[0])
+                else:
+                    grupo_var.set("")
+                actualizar_tabla()
 
             def crear_grupo():
                 nombre = entrada_grupo.get().strip().upper()
-
                 if not nombre:
                     messagebox.showwarning("Dato faltante", "Escribe el nombre del grupo.")
                     return
-
                 if nombre in GRUPOS_ALUMNOS:
                     messagebox.showwarning("Grupo existente", "Ya existe un grupo con ese nombre.")
                     return
-
                 GRUPOS_ALUMNOS[nombre] = []
                 guardar_datos()
                 entrada_grupo.delete(0, "end")
@@ -4056,18 +3932,13 @@ def abrir_panel_director(root):
 
             def eliminar_grupo():
                 nombre = grupo_seleccionado()
-
                 if nombre is None:
                     messagebox.showwarning("Sin selección", "Selecciona el grupo que deseas eliminar.")
                     return
-
-                confirmar = messagebox.askyesno(
+                if messagebox.askyesno(
                     "Eliminar grupo",
-                    f"¿Deseas eliminar el grupo {nombre}?\n\n"
-                    "También se eliminará su lista de alumnos."
-                )
-
-                if confirmar:
+                    f"¿Deseas eliminar el grupo {nombre}?\n\nTambién se eliminará su lista de alumnos."
+                ):
                     del GRUPOS_ALUMNOS[nombre]
                     guardar_datos()
                     entrada_alumno.delete(0, "end")
@@ -4076,19 +3947,15 @@ def abrir_panel_director(root):
             def agregar_alumno():
                 grupo = grupo_seleccionado()
                 nombre = entrada_alumno.get().strip()
-
                 if grupo is None:
                     messagebox.showwarning("Sin selección", "Primero selecciona un grupo.")
                     return
-
                 if not nombre:
                     messagebox.showwarning("Dato faltante", "Escribe el nombre del alumno.")
                     return
-
                 if any(alumno.lower() == nombre.lower() for alumno in GRUPOS_ALUMNOS[grupo]):
                     messagebox.showwarning("Alumno existente", "Ese alumno ya está registrado en este grupo.")
                     return
-
                 GRUPOS_ALUMNOS[grupo].append(nombre)
                 guardar_datos()
                 entrada_alumno.delete(0, "end")
@@ -4098,28 +3965,22 @@ def abrir_panel_director(root):
                 grupo = grupo_seleccionado()
                 actual = nombre_seleccionado()
                 nuevo_nombre = entrada_alumno.get().strip()
-
                 if grupo is None:
                     messagebox.showwarning("Sin selección", "Selecciona un grupo.")
                     return
-
                 if actual is None or actual not in GRUPOS_ALUMNOS[grupo]:
                     messagebox.showwarning("Sin selección", "Selecciona al alumno que deseas editar.")
                     return
-
                 if not nuevo_nombre:
                     messagebox.showwarning("Dato faltante", "Escribe el nuevo nombre del alumno.")
                     return
-
                 indice = GRUPOS_ALUMNOS[grupo].index(actual)
-
                 if any(
                     i != indice and alumno.lower() == nuevo_nombre.lower()
                     for i, alumno in enumerate(GRUPOS_ALUMNOS[grupo])
                 ):
                     messagebox.showwarning("Alumno existente", "Ya existe otro alumno con ese nombre en el grupo.")
                     return
-
                 GRUPOS_ALUMNOS[grupo][indice] = nuevo_nombre
                 guardar_datos()
                 entrada_alumno.delete(0, "end")
@@ -4128,19 +3989,13 @@ def abrir_panel_director(root):
             def eliminar_alumno():
                 grupo = grupo_seleccionado()
                 nombre = nombre_seleccionado()
-
                 if grupo is None:
                     messagebox.showwarning("Sin selección", "Selecciona un grupo.")
                     return
-
                 if nombre is None or nombre not in GRUPOS_ALUMNOS[grupo]:
                     messagebox.showwarning("Sin selección", "Selecciona al alumno que deseas eliminar.")
                     return
-
-                if messagebox.askyesno(
-                    "Eliminar alumno",
-                    f"¿Deseas eliminar a {nombre} del grupo {grupo}?"
-                ):
+                if messagebox.askyesno("Eliminar alumno", f"¿Deseas eliminar a {nombre} del grupo {grupo}?"):
                     GRUPOS_ALUMNOS[grupo].remove(nombre)
                     guardar_datos()
                     entrada_alumno.delete(0, "end")
@@ -4148,32 +4003,124 @@ def abrir_panel_director(root):
 
             def cargar_nombre_alumno(event=None):
                 nombre = nombre_seleccionado()
-                if nombre is None:
-                    return
-                entrada_alumno.delete(0, "end")
-                entrada_alumno.insert(0, nombre)
-
-            tabla_alumnos.bind("<<TreeviewSelect>>", cargar_nombre_alumno)
-
-            botones_grupos = tk.Frame(panel_grupos, bg=DOC_BLANCO)
-            botones_grupos.pack(fill="x", padx=12, pady=(0, 14))
+                if nombre is not None:
+                    entrada_alumno.delete(0, "end")
+                    entrada_alumno.insert(0, nombre)
 
             tk.Button(
-                botones_grupos, text="Crear grupo", command=crear_grupo,
+                barra_grupos, text="Crear grupo", command=crear_grupo,
                 bg=DOC_AZUL, fg=DOC_BLANCO,
-                activebackground=DOC_AZUL_OSCURO,
-                activeforeground=DOC_BLANCO,
-                font=("Arial", 9, "bold"), relief="flat",
-                cursor="hand2", bd=0, pady=9
-            ).pack(fill="x", pady=(0, 7))
+                activebackground=DOC_AZUL_OSCURO, activeforeground=DOC_BLANCO,
+                font=("Segoe UI", 9, "bold"), relief="flat",
+                cursor="hand2", bd=0, padx=15, pady=8
+            ).pack(side="left", padx=(0, 7))
 
             tk.Button(
-                botones_grupos, text="Eliminar grupo", command=eliminar_grupo,
+                barra_grupos, text="Eliminar grupo", command=eliminar_grupo,
                 bg="#FDE8E7", fg="#B42318",
                 activebackground="#F9D2D0", activeforeground="#B42318",
-                font=("Arial", 9, "bold"), relief="flat",
-                cursor="hand2", bd=0, pady=9
-            ).pack(fill="x")
+                font=("Segoe UI", 9, "bold"), relief="flat",
+                cursor="hand2", bd=0, padx=12, pady=8
+            ).pack(side="left")
+
+            tk.Frame(tarjeta, bg=DOC_BORDE, height=1).pack(fill="x", padx=18)
+
+            zona_alumnos = tk.Frame(tarjeta, bg=DOC_BLANCO)
+            zona_alumnos.pack(fill="both", expand=True, padx=18, pady=14)
+
+            encabezado_alumnos = tk.Frame(zona_alumnos, bg=DOC_BLANCO)
+            encabezado_alumnos.pack(fill="x")
+
+            tk.Label(
+                encabezado_alumnos, text="Alumnos del grupo",
+                bg=DOC_BLANCO, fg=DOC_TEXTO,
+                font=("Segoe UI", 12, "bold")
+            ).pack(side="left")
+
+            etiqueta_grupo = tk.Label(
+                encabezado_alumnos, text="Selecciona un grupo",
+                bg=DOC_AZUL_CLARO, fg=DOC_AZUL_OSCURO,
+                font=("Segoe UI", 9, "bold"), padx=10, pady=5
+            )
+            etiqueta_grupo.pack(side="right")
+
+            fila_busqueda = tk.Frame(zona_alumnos, bg=DOC_BLANCO)
+            fila_busqueda.pack(fill="x", pady=(13, 9))
+            tk.Label(
+                fila_busqueda, text="Buscar:",
+                bg=DOC_BLANCO, fg=DOC_GRIS,
+                font=("Segoe UI", 9, "bold")
+            ).pack(side="left", padx=(0, 8))
+
+            buscar_var = tk.StringVar()
+            entrada_busqueda = tk.Entry(
+                fila_busqueda, textvariable=buscar_var,
+                font=("Segoe UI", 10), bg="#F8FAFC", fg=DOC_TEXTO,
+                relief="flat", highlightthickness=1,
+                highlightbackground=DOC_BORDE, highlightcolor=DOC_AZUL
+            )
+            entrada_busqueda.pack(side="left", fill="x", expand=True, ipady=7)
+
+            marco_tabla = tk.Frame(zona_alumnos, bg=DOC_BLANCO)
+            marco_tabla.pack(fill="both", expand=True)
+            tabla_alumnos = ttk.Treeview(
+                marco_tabla, columns=("numero", "nombre"),
+                show="headings", height=11, selectmode="browse"
+            )
+            tabla_alumnos.heading("numero", text="N.º")
+            tabla_alumnos.heading("nombre", text="Nombre del alumno")
+            tabla_alumnos.column("numero", width=55, minwidth=45, anchor="center", stretch=False)
+            tabla_alumnos.column("nombre", width=250, minwidth=120, anchor="w", stretch=True)
+            barra_tabla = ttk.Scrollbar(marco_tabla, orient="vertical", command=tabla_alumnos.yview)
+            tabla_alumnos.configure(yscrollcommand=barra_tabla.set)
+            tabla_alumnos.pack(side="left", fill="both", expand=True)
+            barra_tabla.pack(side="right", fill="y")
+            tabla_alumnos.bind("<<TreeviewSelect>>", cargar_nombre_alumno)
+            buscar_var.trace_add("write", lambda *args: actualizar_tabla())
+            selector_grupo.bind("<<ComboboxSelected>>", seleccionar_grupo)
+
+            pie = tk.Frame(zona_alumnos, bg=DOC_BLANCO)
+            pie.pack(fill="x", pady=(8, 0))
+            etiqueta_total = tk.Label(
+                pie, text="Total de alumnos: 0",
+                bg=DOC_BLANCO, fg=DOC_GRIS,
+                font=("Segoe UI", 9, "bold")
+            )
+            etiqueta_total.pack(side="left")
+
+            fila_edicion = tk.Frame(zona_alumnos, bg=DOC_BLANCO)
+            fila_edicion.pack(fill="x", pady=(13, 8))
+            tk.Label(
+                fila_edicion, text="Nombre del alumno:",
+                bg=DOC_BLANCO, fg=DOC_TEXTO,
+                font=("Segoe UI", 9, "bold")
+            ).pack(side="left", padx=(0, 8))
+            entrada_alumno = tk.Entry(
+                fila_edicion, font=("Segoe UI", 10), bg="#F8FAFC",
+                fg=DOC_TEXTO, relief="flat", highlightthickness=1,
+                highlightbackground=DOC_BORDE, highlightcolor=DOC_AZUL
+            )
+            entrada_alumno.pack(side="left", fill="x", expand=True, ipady=7)
+
+            botones_alumnos = tk.Frame(zona_alumnos, bg=DOC_BLANCO)
+            botones_alumnos.pack(fill="x", pady=(3, 0))
+
+            for texto_b, accion_b, fondo_b, color_b in (
+                ("Agregar alumno", agregar_alumno, DOC_AZUL, DOC_BLANCO),
+                ("Editar", editar_alumno, DOC_VERDE_CLARO, DOC_VERDE),
+                ("Eliminar", eliminar_alumno, "#FDE8E7", "#B42318")
+            ):
+                tk.Button(
+                    botones_alumnos, text=texto_b, command=accion_b,
+                    bg=fondo_b, fg=color_b,
+                    activebackground=DOC_AZUL_OSCURO,
+                    activeforeground=DOC_BLANCO,
+                    font=("Segoe UI", 9, "bold"), relief="flat",
+                    cursor="hand2", bd=0, padx=14, pady=9
+                ).pack(side="left", padx=(0, 8))
+
+            herramientas = tk.Frame(zona_alumnos, bg=DOC_BLANCO)
+            herramientas.pack(fill="x", pady=(12, 0))
 
             def cargar_excel_alumnos():
                 if importar_alumnos_excel():
@@ -4191,45 +4138,17 @@ def abrir_panel_director(root):
                 )
 
             for texto_b, accion_b in (
-                ("Carga masiva (Excel)", cargar_excel_alumnos),
-                ("Plantilla de Excel", lambda: descargar_plantilla("alumnos")),
-                ("Imprimir lista del grupo", imprimir_lista_grupo)
+                ("Importar Excel", cargar_excel_alumnos),
+                ("Descargar plantilla", lambda: descargar_plantilla("alumnos")),
+                ("Imprimir lista", imprimir_lista_grupo)
             ):
                 tk.Button(
-                    botones_grupos, text=texto_b, command=accion_b,
+                    herramientas, text=texto_b, command=accion_b,
                     bg=DOC_AZUL_CLARO, fg=DOC_AZUL_OSCURO,
                     activebackground="#D4E3FF", activeforeground=DOC_AZUL_OSCURO,
-                    font=("Arial", 9, "bold"), relief="flat",
-                    cursor="hand2", bd=0, pady=9
-                ).pack(fill="x", pady=(7, 0))
-
-            botones_alumnos = tk.Frame(panel_alumnos, bg=DOC_BLANCO)
-            botones_alumnos.pack(fill="x", padx=15, pady=(0, 15))
-
-            tk.Button(
-                botones_alumnos, text="Agregar alumno", command=agregar_alumno,
-                bg=DOC_AZUL, fg=DOC_BLANCO,
-                activebackground=DOC_AZUL_OSCURO,
-                activeforeground=DOC_BLANCO,
-                font=("Arial", 9, "bold"), relief="flat",
-                cursor="hand2", bd=0, padx=10, pady=9
-            ).pack(side="left", fill="x", expand=True, padx=(0, 4))
-
-            tk.Button(
-                botones_alumnos, text="Editar", command=editar_alumno,
-                bg=DOC_VERDE_CLARO, fg=DOC_VERDE,
-                activebackground="#C8F0DF", activeforeground=DOC_VERDE,
-                font=("Arial", 9, "bold"), relief="flat",
-                cursor="hand2", bd=0, padx=10, pady=9
-            ).pack(side="left", fill="x", expand=True, padx=4)
-
-            tk.Button(
-                botones_alumnos, text="Eliminar", command=eliminar_alumno,
-                bg="#FDE8E7", fg="#B42318",
-                activebackground="#F9D2D0", activeforeground="#B42318",
-                font=("Arial", 9, "bold"), relief="flat",
-                cursor="hand2", bd=0, padx=10, pady=9
-            ).pack(side="left", fill="x", expand=True, padx=(4, 0))
+                    font=("Segoe UI", 9, "bold"), relief="flat",
+                    cursor="hand2", bd=0, padx=12, pady=8
+                ).pack(side="left", padx=(0, 8))
 
             actualizar_lista()
 
@@ -4592,20 +4511,19 @@ def abrir_panel_director(root):
 
         tk.Label(
             sidebar, text="Plantel Educativo",
-            font=("Arial", 11, "bold"), bg=LATERAL,
+            font=("Segoe UI", 11, "bold"), bg=LATERAL,
             fg=BLANCO, anchor="w"
         ).pack(pady=(20, 2), padx=15, anchor="w")
 
         tk.Label(
             sidebar, text="Gestión Escolar",
-            font=("Arial", 8), bg=LATERAL,
+            font=("Segoe UI", 9), bg=LATERAL,
             fg="#8CA3C7", anchor="w"
         ).pack(padx=15, anchor="w", pady=(0, 20))
 
         opciones = [
             ("Inicio", pantalla_inicio),
             ("Docentes", pantalla_docentes),
-            ("Asistencias", pantalla_asistencias),
             ("Justificantes", pantalla_justificantes),
             ("Alertas", pantalla_alertas),
             ("Cartas compromiso", pantalla_cartas),
@@ -4618,7 +4536,7 @@ def abrir_panel_director(root):
         for nombre, funcion in opciones:
             tk.Button(
                 sidebar, text=nombre, bg=LATERAL, fg=BLANCO,
-                font=("Arial", 11, "bold"), relief="flat", bd=0,
+                font=("Segoe UI", 11, "bold"), relief="flat", bd=0,
                 anchor="w", padx=15, pady=13, cursor="hand2",
                 activebackground=SEL, activeforeground=BLANCO,
                 command=funcion
